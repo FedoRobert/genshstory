@@ -1,0 +1,13 @@
+{
+    "mililua.enableDefinitions": true,
+    "Lua.runtime.version": "Lua 5.3",
+    "Lua.workspace.library": [
+        "c:/Users/robosos/.vscode/extensions/haminpants.mililua-api-definitions-1.1.3/out/library"
+    ],
+    "Lua.diagnostics.globals": [
+        "script"
+    ],
+    "Lua.diagnostics.disable": [
+        "undefined-global"
+    ]
+}
