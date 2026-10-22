@@ -9,17 +9,18 @@ end
 
 
 function OnEnable() 
-    script.EnableUpdate(script, true)
+    -- script.EnableUpdate(script, true)
 end
 
 function OnUpdate()
     local x, y = script.object:GetAnchoredPosition()
 
     if move_right and not move_left then
-        x = x + 0.5
+        x = math.min(x + 15, Globals.current_map_object.sizeDeltaX - script.object.sizeDeltaX)
     elseif move_left and not move_right then
-        x = x - 0.5
+        x = math.max(0, x - 15)
     end
+
 
     script.object:SetAnchoredPosition(x, y)
 end

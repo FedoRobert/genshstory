@@ -111,9 +111,9 @@ function OnUpdate()
 
     -- Horizontal movement: move only this player model
     if move_right and not move_left then
-        player_x = player_x + 4
+        player_x = math.min(player_x + 4, Globals.current_map_object.sizeDeltaX - script.object.sizeDeltaX)
     elseif move_left and not move_right then
-        player_x = player_x - 4
+        player_x = math.max(player_x - 4, 0)
     end
 
     -- Check whether the player is still above their platform

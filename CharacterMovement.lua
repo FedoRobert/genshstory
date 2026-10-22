@@ -29,7 +29,7 @@ end
 --------------------------------------------------------------------------------
 function SendUpdateSignalInt(field, value)
     local sig = game.ServerSignal("update_player_int")
-    sig:AddInt(game.GetGlobalCustomVariableValue(Enum.CustomVariableEntityType.PlayerSelf, "player_id"))
+    sig:AddInt(Globals.player_id)
     sig:AddString(field)
     sig:AddInt(value)
     sig:AddInt(Globals.current_map)
@@ -38,7 +38,7 @@ end
 
 function SendUpdateSignalFloat(field, value)
     local sig = game.ServerSignal("update_player_float")
-    sig:AddInt(game.GetGlobalCustomVariableValue(Enum.CustomVariableEntityType.PlayerSelf, "player_id"))
+    sig:AddInt(Globals.player_id)
     sig:AddString(field)
     sig:AddFloat(value)
     sig:AddInt(Globals.current_map)
@@ -47,7 +47,7 @@ end
 
 function SendUpdateSignalBoolean(field, value)
     local sig = game.ServerSignal("update_player_boolean")
-    sig:AddInt(game.GetGlobalCustomVariableValue(Enum.CustomVariableEntityType.PlayerSelf, "player_id"))
+    sig:AddInt(Globals.player_id)
     sig:AddString(field)
     sig:AddBool(value)
     sig:AddInt(Globals.current_map)
@@ -59,7 +59,7 @@ function SendPeriodicMovementSignal()
     local x, y = script.object:GetAnchoredPosition()
     x = x - Globals.current_map_object.anchoredPositionX
     y = y - Globals.current_map_object.anchoredPositionY
-    sig:AddInt(game.GetGlobalCustomVariableValue(Enum.CustomVariableEntityType.PlayerSelf, "player_id"))
+    sig:AddInt(Globals.player_id)
     sig:AddFloat(x)
     sig:AddFloat(y)
     sig:AddFloat(velocity_y)
@@ -68,6 +68,55 @@ function SendPeriodicMovementSignal()
     sig:AddInt(grounded_platform_int)
     sig:AddInt(Globals.current_map)
     sig:SendSignal()
+end
+
+function IsStandingOnPortal()
+    local player_x = 
+        (Globals.player.anchoredPositionX - Globals.current_map_object.anchoredPositionX) + 
+        (Globals.player_width / 2)
+
+    local target = false
+    for _, portal in pairs(Globals.current_map_globals.Portals) do
+        if player_x >= portal.x
+            and player_x <= portal.x + portal.width then
+            target = true
+            break
+        end
+    end
+
+    return target
+end
+
+function ActivatePortal()
+    local player_x = 
+        (Globals.player.anchoredPositionX - Globals.current_map_object.anchoredPositionX) + 
+        (Globals.player_width / 2)
+
+    local target
+    for _, portal in ipairs(Globals.current_map_globals.Portals) do
+        if player_x >= portal.x
+            and player_x <= portal.x + portal.width then
+            target = portal
+            break
+        end
+    end
+
+    if not target then
+        return
+    end
+
+    local temp = game.InstantiateClientUIControl(tonumber(target.object.name), Globals.current_map_object)
+    temp:SetVisible(false)
+    local sig = game.ServerSignal("moved_to_map_x")
+    local second = tonumber(target.object.name)
+    local fourth = tonumber(string.match(temp.name, "%d+"))
+    sig:AddInt(Globals.player_id)
+    sig:AddInt(second)
+    sig:AddString(temp.name)
+    sig:AddInt(fourth)
+    sig:SendSignal()
+    script.object.parent:GetScript(1073741836):MoveMap(nil, {Globals.player_id, second, temp.name, fourth})
+
 end
 
 
@@ -200,10 +249,16 @@ function OnUpdate()
 
     -- Jump:
     if grounded and jump then
-        velocity_y = jump_force
-        grounded = false
-        grounded_platform = nil
-        SendUpdateSignalBoolean("jump", true)
+        if IsStandingOnPortal() then
+            ActivatePortal()
+            jump = false
+        else
+            velocity_y = jump_force
+            grounded = false
+            grounded_platform = nil
+            SendUpdateSignalBoolean("jump", true)
+        end
+        
     end
 
     if grounded and grounded_platform ~= nil then

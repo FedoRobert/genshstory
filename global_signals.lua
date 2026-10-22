@@ -14,6 +14,7 @@ function MoveMap(sig, params)
     --
     -- NEED TO SET ALL THE PLAYER MOVEMENT STUFF HERE ACCORDING TO THE MAP SPAWN POINT AND STUFF
     --
+    
 
     Globals.current_map_object = game.InstantiateClientUIControl(params[2], script.object)
     Globals.current_map_object:SetAsFirstSibling()
@@ -66,7 +67,7 @@ function CreatePlayerSignal()
     local sig = game.ServerSignal("create_player")
     local x, y = Globals.player:GetAnchoredPosition()
     local player_script = Globals.player:GetScript(1073741825)
-    sig:AddInt(game.GetGlobalCustomVariableValue(Enum.CustomVariableEntityType.PlayerSelf, "player_id"))
+    sig:AddInt(Globals.player_id)
     sig:AddFloat(x - Globals.current_map_object.anchoredPositionX)
     sig:AddFloat(y - Globals.current_map_object.anchoredPositionY)
     sig:AddFloat(player_script:GetVelocityY())
@@ -159,11 +160,25 @@ function QueryMobs(sig, params)
 
 end
 
+function HitMobs(sig, params)
+    -- params[1]: mob_ids           params[2]: current_map      params[3]: damages 
+    -- params[4]: source_player     params[5]: remaining_hp
+    for index, value in ipairs(params[1]) do
+        if params[5][index] <= 0 then
+            game.DestroyClientUIControl(Globals.mobs[value])
+            Globals.mobs[value] = nil
+        end
+    end
+
+end
+
 
 function OnInit() 
 
     Globals.players = {}
     Globals.mobs = {}
+    Globals.player_id = 
+        game.GetGlobalCustomVariableValue(Enum.CustomVariableEntityType.PlayerSelf, "player_id")
 
     ---@class moved_to_map_x
     ---@field [1] number    -- ???
@@ -235,5 +250,13 @@ function OnInit()
     ---@field [1] number    -- requester_entity
     ---@field [2] number    -- current_map
     script:RegisterServerSignalHandler("request_mobs", QueryMobs)
+
+    ---@class hit_mobs_player
+    ---@field [1] number[]  -- mob_id list
+    ---@field [2] number    -- current_map
+    ---@field [3] number[]  -- damage list
+    ---@field [4] number    -- source_player id
+    ---@field [5] number[]  -- remaining_hp list
+    script:RegisterServerSignalHandler("hit_mobs_player", HitMobs)
     
 end
