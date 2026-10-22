@@ -8,8 +8,10 @@ local Globals = {}
 -- Globals.players                      : dictionary Player ID -> ClientUIControl ID
 -- Globals.player                       : ClientUIControl of Character
 -- Globals.player_id                    : Player_id custom variable / Player ID of player entity of self
+-- Globals.player_script                : script of player UI model
 Globals.player_width = 130
 Globals.player_height = 160
+Globals.can_move = true
 
 --[[
 
@@ -25,13 +27,13 @@ The remaining question is whether it stays correct in multiplayer situations, es
 - MOVEMENT BUG - if on platform edge - and walks off (instead of delayed jump) then position is being set wrongly.
 - mob_doesnt_exist todo on mob manager nodegraph. (include a map check)
 - map unsyncs on teleport check
-- portal on second map back to first doesnt work
+
 
 -- FIXED:
 - Fix on player map move query mob positions
-
-
-
+- portal on second map back to first doesnt work
+- Move current_map check to Client side and not on server (otherwise need to find a way to update current_map on customvariable playerself)
+- Remove movement ability while teleporting
 ]]
 
 

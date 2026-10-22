@@ -13,5 +13,4 @@ function OnInit()
             object = script.object
         }
     )
-    print(script.object)
 end

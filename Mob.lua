@@ -1,6 +1,6 @@
 local Globals = require("Globals")
 local move_left = false
-local move_right = true
+local move_right = false
 
 function SetMovement(left, right)
     move_left = left
@@ -9,7 +9,7 @@ end
 
 
 function OnEnable() 
-    -- script.EnableUpdate(script, true)
+    script.EnableUpdate(script, true)
 end
 
 function OnUpdate()

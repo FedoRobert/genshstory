@@ -24,6 +24,7 @@ local camera_center_speed = 2
 
 function OnInit()
     Globals.player = script.object
+    Globals.player_script = script
 end
 
 --------------------------------------------------------------------------------
@@ -107,15 +108,15 @@ function ActivatePortal()
 
     local temp = game.InstantiateClientUIControl(tonumber(target.object.name), Globals.current_map_object)
     temp:SetVisible(false)
-    local sig = game.ServerSignal("moved_to_map_x")
+    --local sig = game.ServerSignal("moved_to_map_x")
     local second = tonumber(target.object.name)
     local fourth = tonumber(string.match(temp.name, "%d+"))
-    sig:AddInt(Globals.player_id)
-    sig:AddInt(second)
-    sig:AddString(temp.name)
-    sig:AddInt(fourth)
-    sig:SendSignal()
-    script.object.parent:GetScript(1073741836):MoveMap(nil, {Globals.player_id, second, temp.name, fourth})
+    --sig:AddInt(Globals.player_id)
+    --sig:AddInt(second)
+    --sig:AddString(temp.name)
+    --sig:AddInt(fourth)
+    --sig:SendSignal()
+    script.object.parent:GetScript(1073741836):TeleportWithFade(nil, {Globals.player_id, second, temp.name, fourth})
 
 end
 
@@ -174,8 +175,11 @@ function OnEnable()
     script.object:AddKeyEventListener(
         Enum.KeyEventType.KeyboardCraftspersonKey39Down,
         function()
-            ChangeMovement(0, true)
-            SendUpdateSignalBoolean("move_right", true)
+            if Globals.can_move then
+                ChangeMovement(0, true)
+                SendUpdateSignalBoolean("move_right", true)
+            end
+            
             return true
         end
     )
@@ -183,8 +187,10 @@ function OnEnable()
     script.object:AddKeyEventListener(
         Enum.KeyEventType.KeyboardCraftspersonKey39Up,
         function()
-            ChangeMovement(0, false)
-            SendUpdateSignalBoolean("move_right", false)
+            if Globals.can_move then
+                ChangeMovement(0, false)
+                SendUpdateSignalBoolean("move_right", false)
+            end
             return true
         end
     )
@@ -192,18 +198,21 @@ function OnEnable()
     script.object:AddKeyEventListener(
         Enum.KeyEventType.KeyboardCraftspersonKey38Down,
         function()
-            ChangeMovement(1, true)
-            SendUpdateSignalBoolean("move_left", true)
+            if Globals.can_move then
+                ChangeMovement(1, true)
+                SendUpdateSignalBoolean("move_left", true)
+            end
             return true
         end
-
     )
 
     script.object:AddKeyEventListener(
         Enum.KeyEventType.KeyboardCraftspersonKey38Up,
         function()
-            ChangeMovement(1, false)
-            SendUpdateSignalBoolean("move_left", false)
+            if Globals.can_move then
+                ChangeMovement(1, false)
+                SendUpdateSignalBoolean("move_left", false)
+            end
             return true
         end
     )
@@ -211,8 +220,13 @@ function OnEnable()
     script.object:AddKeyEventListener(
         Enum.KeyEventType.KeyboardCraftspersonKey36Down,
         function()
-            SetJumping(true)
-            SendUpdateSignalBoolean("jump", true)
+            if grounded and IsStandingOnPortal() then
+                ActivatePortal()
+            else
+                SetJumping(true)
+                SendUpdateSignalBoolean("jump", true)
+            end
+            
             return true
         end
     )
@@ -249,16 +263,10 @@ function OnUpdate()
 
     -- Jump:
     if grounded and jump then
-        if IsStandingOnPortal() then
-            ActivatePortal()
-            jump = false
-        else
-            velocity_y = jump_force
-            grounded = false
-            grounded_platform = nil
-            SendUpdateSignalBoolean("jump", true)
-        end
-        
+        velocity_y = jump_force
+        grounded = false
+        grounded_platform = nil
+        SendUpdateSignalBoolean("jump", true)
     end
 
     if grounded and grounded_platform ~= nil then

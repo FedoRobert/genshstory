@@ -1,24 +1,64 @@
 local Globals = require("Globals")
 
+function TeleportWithFade(sig, params)
+
+    Globals.can_move = false
+    Globals.player_script:SetJumping(false)
+    Globals.player_script:ChangeMovement(0, false)
+    Globals.player_script:ChangeMovement(1, false)
+    if not Globals.loading then
+        return
+    end
+
+    for _, val in ipairs(Globals.current_map_globals.Portals) do
+        game.DestroyClientUIControl(val.object)
+    end
+
+    -- Fade
+    local fade_out = game.Tween(Globals.loading, {imageColor = Color(24,24,24,255)}, 1)
+    fade_out:SetOnComplete(function()
+                            MoveMap(sig, params)
+                            end)
+    fade_out:Play()
+end
+
 function MoveMap(sig, params)
 
     if Globals.current_map_object ~= nil then
         game.DestroyClientUIControl(Globals.current_map_object)
         Globals.players = {}
+
+        local signal = game.ServerSignal("player_left_map")
+        signal:AddInt(Globals.player_id)
+        signal:AddInt(Globals.current_map)
+        signal:SendSignal()
     end
     
-    Globals.current_map_globals = {}
-    Globals.current_map_globals = require("Map")
+    Globals.current_map_globals.Portals = {}
+    Globals.current_map_globals.Platforms = {}
     Globals.current_map = params[4]
 
     --
     -- NEED TO SET ALL THE PLAYER MOVEMENT STUFF HERE ACCORDING TO THE MAP SPAWN POINT AND STUFF
     --
-    
 
+    local signal = game.ServerSignal("moved_to_map_x")
+    signal:AddInt(Globals.player_id)
+    signal:AddInt(0)
+    signal:AddString("map" .. Globals.current_map)
+    signal:AddInt(Globals.current_map)
+    signal:SendSignal()
+    
     Globals.current_map_object = game.InstantiateClientUIControl(params[2], script.object)
     Globals.current_map_object:SetAsFirstSibling()
+
     CreatePlayerSignal()
+
+    local fade_in = game.Tween(Globals.loading, {imageColor = Color(24,24,24,0)}, 0.5)
+    fade_in:SetOnComplete(function()
+                        Globals.can_move = true
+                        end)
+    fade_in:Play()
 
 end
 
@@ -172,9 +212,18 @@ function HitMobs(sig, params)
 
 end
 
+function RemovePlayerFromMap(sig, params)
+    if Globals.players[params[1]] ~= nil then
+        game.DestroyClientUIControl(Globals.players[params[1]])
+        Globals.players[params[1]] = nil
+    end
+
+end
+
 
 function OnInit() 
 
+    Globals.current_map_globals = require("Map")
     Globals.players = {}
     Globals.mobs = {}
     Globals.player_id = 
@@ -185,7 +234,7 @@ function OnInit()
     ---@field [2] number    -- map UI
     ---@field [3] string    -- mapX
     ---@field [4] number    -- map_number
-    script:RegisterServerSignalHandler("moved_to_map_x", MoveMap)
+    script:RegisterServerSignalHandler("moved_to_map_x", TeleportWithFade)
     
     ---@class create_player
     ---@field [1] number    -- id
@@ -258,5 +307,10 @@ function OnInit()
     ---@field [4] number    -- source_player id
     ---@field [5] number[]  -- remaining_hp list
     script:RegisterServerSignalHandler("hit_mobs_player", HitMobs)
+
+    ---@class player_left_map
+    ---@field [1] number    -- leave_id
+    ---@field [2] number    -- current_map
+    script:RegisterServerSignalHandler("player_left_map", RemovePlayerFromMap)
     
 end
