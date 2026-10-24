@@ -25,6 +25,7 @@ end
 function MoveMap(sig, params)
 
     if Globals.current_map_object ~= nil then
+
         game.DestroyClientUIControl(Globals.current_map_object)
         Globals.players = {}
 

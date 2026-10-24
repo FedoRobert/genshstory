@@ -1,0 +1,479 @@
+-- BY ROBBIE
+local Globals = require("Globals")
+local move_right = false
+local move_left = false
+local jump = false
+local frame_counter = 0
+
+local velocity_y = 0
+local gravity = -1
+local jump_force = 15
+local grounded = true
+local grounded_platform = nil
+
+local camera_velocity_x = 0
+local camera_acceleration = 0.5
+local camera_max_speed = 4
+local camera_center_speed = 2
+
+--[[
+    TODO:
+    Add Y axis MAP barrier (cant look after that barrier)
+    Add Y axis PLAYER barrier (cant move after)
+]]
+
+function OnInit()
+    Globals.player = script.object
+    Globals.player_script = script
+end
+
+--------------------------------------------------------------------------------
+function SendUpdateSignalInt(field, value)
+    local sig = game.ServerSignal("update_player_int")
+    sig:AddInt(Globals.player_id)
+    sig:AddString(field)
+    sig:AddInt(value)
+    sig:AddInt(Globals.current_map)
+    sig:SendSignal()
+end
+
+function SendUpdateSignalFloat(field, value)
+    local sig = game.ServerSignal("update_player_float")
+    sig:AddInt(Globals.player_id)
+    sig:AddString(field)
+    sig:AddFloat(value)
+    sig:AddInt(Globals.current_map)
+    sig:SendSignal()
+end
+
+function SendUpdateSignalBoolean(field, value)
+    local sig = game.ServerSignal("update_player_boolean")
+    sig:AddInt(Globals.player_id)
+    sig:AddString(field)
+    sig:AddBool(value)
+    sig:AddInt(Globals.current_map)
+    sig:SendSignal()
+end
+
+function SendPeriodicMovementSignal()
+    local sig = game.ServerSignal("periodic_movement")
+    local x, y = script.object:GetAnchoredPosition()
+    x = x - Globals.current_map_object.anchoredPositionX
+    y = y - Globals.current_map_object.anchoredPositionY
+    sig:AddInt(Globals.player_id)
+    sig:AddFloat(x)
+    sig:AddFloat(y)
+    sig:AddFloat(velocity_y)
+    sig:AddBool(grounded)
+    local grounded_platform_int = grounded_platform or 0
+    sig:AddInt(grounded_platform_int)
+    sig:AddInt(Globals.current_map)
+    sig:SendSignal()
+end
+
+function IsStandingOnPortal()
+    local player_x = 
+        (Globals.player.anchoredPositionX - Globals.current_map_object.anchoredPositionX) + 
+        (Globals.player_width / 2)
+
+    local target = false
+    for _, portal in pairs(Globals.current_map_globals.Portals) do
+        if player_x >= portal.x
+            and player_x <= portal.x + portal.width then
+            target = true
+            break
+        end
+    end
+
+    return target
+end
+
+function ActivatePortal()
+    local player_x = 
+        (Globals.player.anchoredPositionX - Globals.current_map_object.anchoredPositionX) + 
+        (Globals.player_width / 2)
+
+    local target
+    for _, portal in ipairs(Globals.current_map_globals.Portals) do
+        if player_x >= portal.x
+            and player_x <= portal.x + portal.width then
+            target = portal
+            break
+        end
+    end
+
+    if not target then
+        return
+    end
+
+    local temp = game.InstantiateClientUIControl(tonumber(target.object.name), Globals.current_map_object)
+    temp:SetVisible(false)
+    --local sig = game.ServerSignal("moved_to_map_x")
+    local second = tonumber(target.object.name)
+    local fourth = tonumber(string.match(temp.name, "%d+"))
+    --sig:AddInt(Globals.player_id)
+    --sig:AddInt(second)
+    --sig:AddString(temp.name)
+    --sig:AddInt(fourth)
+    --sig:SendSignal()
+    script.object.parent:GetScript(1073741836):TeleportWithFade(nil, {Globals.player_id, second, temp.name, fourth})
+
+end
+
+
+function ChangeMovement(move_where, move_boolean)
+    if move_where == 0 then
+        move_right = move_boolean
+    elseif move_where == 1 then
+        move_left = move_boolean
+    end
+end
+
+function SetGrounded(bool)
+    grounded = bool
+end
+
+function SetVelocityY(float)
+    velocity_y = float
+end
+
+function SetJumping(bool)
+    jump = bool
+end
+
+function SetGroundedPlatform(integer)
+    grounded_platform = integer
+end
+
+function GetMoveRight()
+    return move_right
+end
+
+function GetMoveLeft()
+    return move_left
+end
+
+function GetGrounded()
+    return grounded
+end
+
+function GetVelocityY()
+    return velocity_y
+end
+
+function GetJumping()
+    return jump
+end
+
+function GetGroundedPlatform()
+    return grounded_platform
+end
+
+
+function OnEnable()
+
+    script.object:AddKeyEventListener(
+        Enum.KeyEventType.KeyboardCraftspersonKey39Down,
+        function()
+            if Globals.can_move then
+                ChangeMovement(0, true)
+                SendUpdateSignalBoolean("move_right", true)
+            end
+            
+            return true
+        end
+    )
+
+    script.object:AddKeyEventListener(
+        Enum.KeyEventType.KeyboardCraftspersonKey39Up,
+        function()
+            if Globals.can_move then
+                ChangeMovement(0, false)
+                SendUpdateSignalBoolean("move_right", false)
+            end
+            return true
+        end
+    )
+
+    script.object:AddKeyEventListener(
+        Enum.KeyEventType.KeyboardCraftspersonKey38Down,
+        function()
+            if Globals.can_move then
+                ChangeMovement(1, true)
+                SendUpdateSignalBoolean("move_left", true)
+            end
+            return true
+        end
+    )
+
+    script.object:AddKeyEventListener(
+        Enum.KeyEventType.KeyboardCraftspersonKey38Up,
+        function()
+            if Globals.can_move then
+                ChangeMovement(1, false)
+                SendUpdateSignalBoolean("move_left", false)
+            end
+            return true
+        end
+    )
+
+    script.object:AddKeyEventListener(
+        Enum.KeyEventType.KeyboardCraftspersonKey36Down,
+        function()
+            if grounded and IsStandingOnPortal() then
+                ActivatePortal()
+            else
+                SetJumping(true)
+                SendUpdateSignalBoolean("jump", true)
+            end
+            
+            return true
+        end
+    )
+
+    script.object:AddKeyEventListener(
+        Enum.KeyEventType.KeyboardCraftspersonKey36Up,
+        function()
+            SetJumping(false)
+            SendUpdateSignalBoolean("jump", false)
+            return true
+        end
+    )
+
+    script.EnableUpdate(script, true)
+end
+
+--------------------------------------------------------------------------------
+function OnUpdate()
+
+    frame_counter = frame_counter + 1
+
+    local map = Globals.current_map_object
+    if map == nil then
+        return
+    end
+
+    if frame_counter == 6 then
+        frame_counter = 0
+        SendPeriodicMovementSignal()
+    end
+
+    local x, y = map:GetAnchoredPosition()
+    local player_x, player_y = script.object:GetAnchoredPosition()
+
+    -- Jump:
+    if grounded and jump then
+        velocity_y = jump_force
+        grounded = false
+        grounded_platform = nil
+        SendUpdateSignalBoolean("jump", true)
+    end
+
+    if grounded and grounded_platform ~= nil then
+
+        local player_center_x = player_x + (Globals.player_width / 2)
+        local platform = Globals.current_map_globals.Platforms[grounded_platform]
+        local platform_left = platform.x + x
+        local platform_right = platform.x + platform.width + x
+
+        local horizontal_overlap =
+            player_center_x >= platform_left and
+            player_center_x <= platform_right
+
+        if not horizontal_overlap then
+            grounded = false
+            grounded_platform = nil
+        end
+    end
+
+    -- Gravity:
+    if not grounded then
+        local previous_y = player_y
+        velocity_y = velocity_y + gravity 
+        local new_y = player_y + velocity_y
+        grounded = false
+
+        for i, platform in ipairs(Globals.current_map_globals.Platforms) do
+
+            local platform_left = platform.x + x
+            local platform_right = platform.x + platform.width + x
+            local player_center_x = player_x + (Globals.player_width / 2)
+
+            local horizontal_overlap = player_center_x >= platform_left and player_center_x <= platform_right
+
+            if horizontal_overlap then
+
+                if velocity_y < 0 then
+                    
+                    local platform_top = platform.y + y + platform.height
+                    local previous_bottom = previous_y
+                    local new_bottom = new_y
+
+                    if previous_bottom >= platform_top and new_bottom <= platform_top then
+                        new_y = platform_top
+                        velocity_y = 0
+                        grounded = true
+                        grounded_platform = i
+                        break
+
+                    end
+                end
+
+                if velocity_y > 0 then
+                    
+                    local previous_top = previous_y + Globals.player_height
+                    local new_top = new_y + Globals.player_height
+                    local platform_bottom = platform.y + y
+
+                    if previous_top <= platform_bottom and new_top >= platform_bottom then
+                        new_y = platform_bottom - Globals.player_height
+                        velocity_y = 0
+                        break
+                    end
+                end
+            end
+        end
+
+        player_y = new_y
+    end
+
+    -- Move map
+    local size_x, size_y = map:GetSizeDelta()
+    local dead_zone_left = Globals.world_size_x * 0.43 - (Globals.player_width / 2)
+    local dead_zone_right = Globals.world_size_x * 0.57 - (Globals.player_width / 2)
+
+
+
+
+-- MOVE RIGHT --------------------------------------
+if move_right and not move_left then
+
+    local map_min_x = Globals.world_size_x - size_x
+    local can_move_map = x > map_min_x
+
+    if player_x < dead_zone_right then
+        -- Outside dead zone: move player toward its center/boundary.
+        player_x = math.min(player_x + 4, dead_zone_right)
+        camera_velocity_x = 0
+
+    elseif can_move_map then
+        -- In dead zone and map can scroll: move map.
+        camera_velocity_x = math.min(
+            camera_velocity_x + camera_acceleration,
+            camera_max_speed
+        )
+        x = math.max(x - camera_velocity_x, map_min_x)
+
+    else
+        -- Map cannot scroll farther: move player.
+        camera_velocity_x = 0
+        player_x = math.min(
+            player_x + 4,
+            Globals.world_size_x - Globals.player_width
+        )
+    end
+
+-- MOVE LEFT ---------------------------------------
+elseif move_left and not move_right then
+
+    local can_move_map = x < 0
+
+    if player_x > dead_zone_left then
+        -- Outside dead zone: move player toward its center/boundary.
+        player_x = math.max(player_x - 4, dead_zone_left)
+        camera_velocity_x = 0
+
+    elseif can_move_map then
+        -- In dead zone and map can scroll: move map.
+        camera_velocity_x = math.min(
+            camera_velocity_x + camera_acceleration,
+            camera_max_speed
+        )
+        x = math.min(x + camera_velocity_x, 0)
+
+    else
+        -- Map cannot scroll farther: move player.
+        camera_velocity_x = 0
+        player_x = math.max(player_x - 4, 0)
+    end
+
+else
+    camera_velocity_x = 0
+end
+
+
+
+
+
+
+
+
+
+    --[[
+    -- MOVE RIGHT --------------------------------------
+    if move_right == true and move_left == false then
+
+        if player_x < dead_zone_right then
+            player_x = math.min(player_x + 4, dead_zone_right)
+            camera_velocity_x = 0
+        else
+            camera_velocity_x = math.min(camera_velocity_x + camera_acceleration, camera_max_speed)
+            local old_x = x
+            x = math.max(x - camera_velocity_x, Globals.world_size_x - size_x)
+
+            if x ~= old_x then
+                player_x = dead_zone_right
+            if x ~= old_x then
+                if player_x > dead_zone_right then
+                    x = old_x
+                    player_x = math.max(player_x + 4, dead_zone_right)
+                    camera_velocity_x = 0
+                else
+                    player_x = dead_zone_right
+                end
+            else
+                camera_velocity_x = 0
+                player_x = math.min(player_x + 4, Globals.world_size_x - Globals.player_width)
+            end
+        end
+
+
+    -- MOVE LEFT ---------------------------------------
+
+    elseif move_left == true and move_right == false then
+
+        if player_x > dead_zone_left then
+            player_x = math.max(player_x - 4, dead_zone_left)
+            camera_velocity_x = 0
+        else
+            camera_velocity_x = math.min(camera_velocity_x + camera_acceleration, camera_max_speed)
+            local old_x = x
+            x = math.min(x + camera_velocity_x, 0)
+
+            if x ~= old_x then
+                player_x = dead_zone_left
+            if x ~= old_x then
+                if player_x < dead_zone_left then
+                    -- Move the PLAYER toward the dead zone.
+                    x = old_x
+                    player_x = math.min(player_x - 4, dead_zone_left)
+                    camera_velocity_x = 0
+                else
+                    player_x = dead_zone_left
+                end
+            else
+                camera_velocity_x = 0
+                player_x = math.max(player_x - 4, 0)                
+            end
+        end
+
+    else
+        camera_velocity_x = 0
+    end]]
+
+    -- Apply positions
+    map:SetAnchoredPosition(x, y)
+    script.object:SetAnchoredPosition(player_x, player_y)
+
+end
+--------------------------------------------------------------------------------

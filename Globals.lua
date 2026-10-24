@@ -29,6 +29,14 @@ The remaining question is whether it stays correct in multiplayer situations, es
 - map unsyncs on teleport check
 
 
+- Mobs despawn on last player leave
+- Mobs spawn on player join
+- Jump down from plat
+- ropes
+- custom button menu
+- STATS?
+
+
 -- FIXED:
 - Fix on player map move query mob positions
 - portal on second map back to first doesnt work

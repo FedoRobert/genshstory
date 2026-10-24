@@ -343,49 +343,64 @@ function OnUpdate()
     local dead_zone_right = Globals.world_size_x * 0.57 - (Globals.player_width / 2)
 
 
+
+
     -- MOVE RIGHT --------------------------------------
-    if move_right == true and move_left == false then
+    if move_right and not move_left then
+
+        local map_min_x = Globals.world_size_x - size_x
+        local can_move_map = x > map_min_x
 
         if player_x < dead_zone_right then
+            -- Outside dead zone: move player toward its center/boundary.
             player_x = math.min(player_x + 4, dead_zone_right)
             camera_velocity_x = 0
-        else
-            camera_velocity_x = math.min(camera_velocity_x + camera_acceleration, camera_max_speed)
-            local old_x = x
-            x = math.max(x - camera_velocity_x, Globals.world_size_x - size_x)
 
-            if x ~= old_x then
-                player_x = dead_zone_right
-            else
-                camera_velocity_x = 0
-                player_x = math.min(player_x + 4, Globals.world_size_x - Globals.player_width)
-            end
+        elseif can_move_map then
+            -- In dead zone and map can scroll: move map.
+            camera_velocity_x = math.min(
+                camera_velocity_x + camera_acceleration,
+                camera_max_speed
+            )
+            x = math.max(x - camera_velocity_x, map_min_x)
+
+        else
+            -- Map cannot scroll farther: move player.
+            camera_velocity_x = 0
+            player_x = math.min(
+                player_x + 4,
+                Globals.world_size_x - Globals.player_width
+            )
         end
 
-
     -- MOVE LEFT ---------------------------------------
+    elseif move_left and not move_right then
 
-    elseif move_left == true and move_right == false then
+        local can_move_map = x < 0
 
         if player_x > dead_zone_left then
+            -- Outside dead zone: move player toward its center/boundary.
             player_x = math.max(player_x - 4, dead_zone_left)
             camera_velocity_x = 0
-        else
-            camera_velocity_x = math.min(camera_velocity_x + camera_acceleration, camera_max_speed)
-            local old_x = x
+
+        elseif can_move_map then
+            -- In dead zone and map can scroll: move map.
+            camera_velocity_x = math.min(
+                camera_velocity_x + camera_acceleration,
+                camera_max_speed
+            )
             x = math.min(x + camera_velocity_x, 0)
 
-            if x ~= old_x then
-                player_x = dead_zone_left
-            else
-                camera_velocity_x = 0
-                player_x = math.max(player_x - 4, 0)                
-            end
+        else
+            -- Map cannot scroll farther: move player.
+            camera_velocity_x = 0
+            player_x = math.max(player_x - 4, 0)
         end
 
     else
         camera_velocity_x = 0
     end
+
 
     -- Apply positions
     map:SetAnchoredPosition(x, y)
