@@ -24,8 +24,13 @@ end
 
 function MoveMap(sig, params)
 
+    local had_map = false
+    local previous_map_index
+    
     if Globals.current_map_object ~= nil then
 
+        had_map = true
+        previous_map_index = Globals.current_map_object.prefabIndex
         game.DestroyClientUIControl(Globals.current_map_object)
         Globals.players = {}
 
@@ -51,6 +56,41 @@ function MoveMap(sig, params)
     signal:SendSignal()
     
     Globals.current_map_object = game.InstantiateClientUIControl(params[2], script.object)
+
+    if had_map then
+        local target_portal = Globals.current_map_object:GetChild(tostring(previous_map_index))
+        local portal_x, portal_y = target_portal:GetAnchoredPosition()
+
+        -- Calculate map position to center the portal
+        local map_x = (Globals.world_size_x / 2)
+            - portal_x
+            - (target_portal.sizeDeltaX / 2)
+
+        local map_y = (Globals.world_size_y / 2)
+            - portal_y
+            - (target_portal.sizeDeltaY / 2)
+
+        -- Clamp map position to its boundaries
+        map_x = math.max(
+            Globals.world_size_x - Globals.current_map_object.sizeDeltaX,
+            math.min(0, map_x)
+        )
+
+        map_y = math.max(
+            Globals.world_size_y - Globals.current_map_object.sizeDeltaY,
+            math.min(0, map_y)
+        )
+
+        -- Move the map
+        Globals.current_map_object:SetAnchoredPosition(map_x, map_y)
+
+        -- Place player at the portal's final position
+        Globals.player:SetAnchoredPosition(
+            portal_x + map_x + (target_portal.sizeDeltaX / 2) - (Globals.player_width / 2),
+            portal_y + map_y
+        )
+    end
+
     Globals.current_map_object:SetAsFirstSibling()
 
     CreatePlayerSignal()

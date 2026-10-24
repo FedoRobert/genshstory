@@ -26,7 +26,6 @@ The remaining question is whether it stays correct in multiplayer situations, es
 - think on first player on map is the same player for queries - do we give default position of current mobs or make new mobs
 - MOVEMENT BUG - if on platform edge - and walks off (instead of delayed jump) then position is being set wrongly.
 - mob_doesnt_exist todo on mob manager nodegraph. (include a map check)
-- map unsyncs on teleport check
 - Mob and other player LIMITS update to not just size-X but based on screen size
 
 
@@ -43,6 +42,7 @@ The remaining question is whether it stays correct in multiplayer situations, es
 - portal on second map back to first doesnt work
 - Move current_map check to Client side and not on server (otherwise need to find a way to update current_map on customvariable playerself)
 - Remove movement ability while teleporting
+- map unsyncs on teleport check
 ]]
 
 
