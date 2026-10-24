@@ -358,12 +358,13 @@ function OnUpdate()
 
         elseif can_move_map then
             -- In dead zone and map can scroll: move map.
-            camera_velocity_x = math.min(
-                camera_velocity_x + camera_acceleration,
-                camera_max_speed
-            )
-            x = math.max(x - camera_velocity_x, map_min_x)
-
+            camera_velocity_x = math.min(camera_velocity_x + camera_acceleration, camera_max_speed)
+            if player_x > dead_zone_right + 0.001 then
+                x = math.max(x - (3*(camera_velocity_x/2)), map_min_x)
+                player_x = player_x - (camera_velocity_x/2)
+            else
+                x = math.max(x - camera_velocity_x, map_min_x)
+            end
         else
             -- Map cannot scroll farther: move player.
             camera_velocity_x = 0
@@ -385,12 +386,14 @@ function OnUpdate()
 
         elseif can_move_map then
             -- In dead zone and map can scroll: move map.
-            camera_velocity_x = math.min(
-                camera_velocity_x + camera_acceleration,
-                camera_max_speed
-            )
-            x = math.min(x + camera_velocity_x, 0)
-
+            camera_velocity_x = math.min(camera_velocity_x + camera_acceleration, camera_max_speed)
+            if player_x < dead_zone_left then
+                x = math.min(x + (3*(camera_velocity_x/2)), 0)
+                player_x = player_x + (camera_velocity_x/2)
+            else
+                x = math.min(x + camera_velocity_x, 0)
+            end
+            
         else
             -- Map cannot scroll farther: move player.
             camera_velocity_x = 0

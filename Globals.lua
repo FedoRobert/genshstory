@@ -27,6 +27,7 @@ The remaining question is whether it stays correct in multiplayer situations, es
 - MOVEMENT BUG - if on platform edge - and walks off (instead of delayed jump) then position is being set wrongly.
 - mob_doesnt_exist todo on mob manager nodegraph. (include a map check)
 - map unsyncs on teleport check
+- Mob and other player LIMITS update to not just size-X but based on screen size
 
 
 - Mobs despawn on last player leave
