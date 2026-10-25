@@ -179,6 +179,13 @@ function GetGroundedPlatform()
     return grounded_platform
 end
 
+function ResetMovement()
+    grounded = false
+    grounded_platform = nil
+    ignored_platform = nil
+    velocity_y = 0
+    jump = false
+end
 
 function OnEnable()
 
