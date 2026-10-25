@@ -241,13 +241,66 @@ function QueryMobs(sig, params)
 
 end
 
+function DamageNumbers(mob_id, damage)
+    local tween_timer = 0.5
+    local mob_ui = Globals.mobs[mob_id]
+    local damage_numbers = game.InstantiateClientUIControl(1073742780, Globals.current_map_object)
+    damage_numbers:SetAsLastSibling()
+    damage_numbers.anchoredPositionX = mob_ui.anchoredPositionX + (mob_ui.sizeDeltaX/2)
+    damage_numbers.anchoredPositionY = mob_ui.anchoredPositionY + mob_ui.sizeDeltaY - 20
+
+    local ts = game.TweenSequence()
+    for _, value in ipairs(damage_numbers:GetChildren()) do
+        value.text = tostring((math.floor(damage)))
+        local color = value.fontColor
+        print(color)
+        local tween = game.Tween(
+            value,  
+            {fontColor = Color((color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF, 255)},
+            tween_timer
+        )
+        ts:Insert(0, tween)
+    end
+    local target_y = damage_numbers.anchoredPositionY + 10
+    ts:Insert(0, game.Tween(damage_numbers, {anchoredPositionY = target_y}, tween_timer))
+    ts:SetOnComplete(function()
+        local ts = game.TweenSequence()
+        for _, value in ipairs(damage_numbers:GetChildren()) do
+            local color = value.fontColor
+            local tween = game.Tween(
+                value,  
+                {fontColor = Color((color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF, 0)},
+                0.2
+            )
+            ts:Insert(0, tween)
+        end
+        ts:SetOnComplete(function()
+            game.DestroyClientUIControl(damage_numbers)
+        end)
+        ts:Play()
+    end)
+    ts:Play()
+    
+end
+
 function HitMobs(sig, params)
     -- params[1]: mob_ids           params[2]: current_map      params[3]: damages 
     -- params[4]: source_player     params[5]: remaining_hp
     for index, value in ipairs(params[1]) do
+        print ("Damage: " .. params[3][index] .. " Remaining HP: " .. params[5][index])
+        DamageNumbers(value, params[3][index])
         if params[5][index] <= 0 then
-            game.DestroyClientUIControl(Globals.mobs[value])
-            Globals.mobs[value] = nil
+            local color = Globals.mobs[value].imageColor
+            local fade_out = game.Tween(
+                Globals.mobs[value], 
+                {imageColor = Color((color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF, 0)},
+                0.5
+            )
+            fade_out:SetOnComplete(function()
+                                    game.DestroyClientUIControl(Globals.mobs[value])
+                                    Globals.mobs[value] = nil
+                                    end)
+            fade_out:Play()
         end
     end
 

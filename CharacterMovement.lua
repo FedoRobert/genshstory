@@ -338,8 +338,6 @@ function OnUpdate()
     local dead_zone_right = Globals.world_size_x * 0.57 - (Globals.player_width / 2)
 
 
-
-
     -- MOVE RIGHT --------------------------------------
     if move_right and not move_left then
 

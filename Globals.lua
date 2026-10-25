@@ -26,7 +26,6 @@ The remaining question is whether it stays correct in multiplayer situations, es
 - think on first player on map is the same player for queries - do we give default position of current mobs or make new mobs
 - MOVEMENT BUG - if on platform edge - and walks off (instead of delayed jump) then position is being set wrongly.
 - mob_doesnt_exist todo on mob manager nodegraph. (include a map check)
-- Mob and other player LIMITS update to not just size-X but based on screen size
 
 
 - Mobs despawn on last player leave
