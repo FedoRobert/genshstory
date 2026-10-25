@@ -247,7 +247,9 @@ function OnEnable()
     script.object:AddKeyEventListener(
         Enum.KeyEventType.KeyboardJumpKeyDown,
         function()
-            SetJumping(true)   
+            if Globals.can_move then
+                SetJumping(true)
+            end
             return true
         end
     )
@@ -499,6 +501,7 @@ function OnUpdate()
     -- MOVE RIGHT --------------------------------------
     if move_right and not move_left then
 
+        Globals.direction = 1
         local map_min_x = Globals.world_size_x - size_x
         local can_move_map = x > map_min_x
 
@@ -528,6 +531,7 @@ function OnUpdate()
     -- MOVE LEFT ---------------------------------------
     elseif move_left and not move_right then
 
+        Globals.direction = -1
         local can_move_map = x < 0
 
         if player_x > dead_zone_left then
