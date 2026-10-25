@@ -21,7 +21,6 @@ The remaining question is whether it stays correct in multiplayer situations, es
 - A player lands on a platform while the camera is moving.
 
 -- TODO:
-- TO TEST!!!!!!!!!!!!!! - Fix other player moving out of bounds
 - IMPORTANT FIX - on player_moved_to_map_X if player LEFT - and was LAST - remove all map globals. (mobs info)
 - think on first player on map is the same player for queries - do we give default position of current mobs or make new mobs
 - MOVEMENT BUG - if on platform edge - and walks off (instead of delayed jump) then position is being set wrongly.

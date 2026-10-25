@@ -9,7 +9,9 @@ local velocity_y = 0
 local gravity = -1
 local jump_force = 15
 local grounded = true
+local ducking = false
 local grounded_platform = nil
+local ignored_platform = nil
 
 local target_x = 0
 local target_y = 0
@@ -88,6 +90,13 @@ function SetTargetPosition(x, y, vel_y, gr, gr_pl)
     snapshot_pending = true
 end
 
+function SetDucking(bool)
+    ducking = bool
+end
+
+function GetDucking()
+    return ducking
+end
 --------------------------------------------------------------------------------
 function OnUpdate()
 
@@ -102,11 +111,52 @@ function OnUpdate()
 
     local platforms = Globals.current_map_globals.Platforms
 
-    -- Jump
+    -- Jump / drop-through
     if grounded and jump then
-        velocity_y = jump_force
-        grounded = false
-        grounded_platform = nil
+        if ducking then
+            local current_platform = grounded_platform
+                and platforms[grounded_platform]
+
+            local lower_platform_exists = false
+
+            if current_platform then
+                -- Both coordinates are map-local in this script.
+                local player_center_x =
+                    player_x + (Globals.player_width / 2)
+
+                local current_platform_top =
+                    current_platform.y + current_platform.height
+
+                for i, platform in ipairs(platforms) do
+                    local platform_top =
+                        platform.y + platform.height
+
+                    local horizontal_overlap =
+                        player_center_x >= platform.x
+                        and player_center_x <= platform.x + platform.width
+
+                    if i ~= grounded_platform
+                        and horizontal_overlap
+                        and platform_top < current_platform_top then
+
+                        lower_platform_exists = true
+                        break
+                    end
+                end
+            end
+
+            if lower_platform_exists then
+                ignored_platform = grounded_platform
+                grounded = false
+                grounded_platform = nil
+                velocity_y = 0
+            end
+            -- No lower platform: remain grounded.
+        else
+            velocity_y = jump_force
+            grounded = false
+            grounded_platform = nil
+        end
     end
 
     -- Horizontal movement: move only this player model
@@ -157,7 +207,7 @@ function OnUpdate()
                 player_center_x >= platform_left and
                 player_center_x <= platform_right
 
-            if horizontal_overlap then
+            if horizontal_overlap and i ~= ignored_platform then
                 -- Landing on top
                 if velocity_y < 0 then
                     local platform_top =
@@ -195,6 +245,14 @@ function OnUpdate()
         end
 
         player_y = new_y
+        -- Stop ignoring the platform after passing below its top.
+        if ignored_platform ~= nil then
+            local platform = platforms[ignored_platform]
+
+            if platform and player_y < platform.y + platform.height then
+                ignored_platform = nil
+            end
+        end
     end
 
     -- Apply position to this player only

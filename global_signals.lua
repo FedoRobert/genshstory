@@ -139,6 +139,8 @@ function UpdatePlayer(sig, params)
         else
             player_script:SetGroundedPlatform(value)
         end
+    elseif field == "ducking" then
+        player_script:SetDucking(value)
     end
 
     player:SetAsLastSibling()
