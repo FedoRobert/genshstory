@@ -6,6 +6,7 @@ local jump = false
 local ducking = false
 local wants_to_duck = false
 local frame_counter = 0
+local fps_counter = 0
 
 local velocity_y = 0
 local gravity = -1
@@ -32,6 +33,7 @@ local camera_max_speed_y = 3
 function OnInit()
     Globals.player = script.object
     Globals.player_script = script
+    StartFPSTimer()
 end
 
 --------------------------------------------------------------------------------
@@ -187,6 +189,18 @@ function ResetMovement()
     jump = false
 end
 
+
+function StartFPSTimer()
+    local fps_tween = game.Tween(script.object, {}, 1)
+    fps_tween:SetOnComplete(function()
+        print(fps_counter)
+        Globals.fps = fps_counter
+        fps_counter = 0
+        StartFPSTimer()
+    end)
+    fps_tween:Play()
+end
+
 function OnEnable()
 
     script.object:AddKeyEventListener(
@@ -285,6 +299,7 @@ end
 --------------------------------------------------------------------------------
 function OnUpdate()
 
+    fps_counter = fps_counter + 1
     frame_counter = frame_counter + 1
 
     local map = Globals.current_map_object
@@ -292,7 +307,9 @@ function OnUpdate()
         return
     end
 
-    if frame_counter == 6 then
+    local fps_scale = 60 / math.max(Globals.fps or 60, 1)
+
+    if frame_counter >= math.max(1, math.floor((Globals.fps or 60) / 10)) then
         frame_counter = 0
         SendPeriodicMovementSignal()
     end
@@ -386,8 +403,8 @@ function OnUpdate()
     -- Gravity:
     if not grounded then
         local previous_y = player_y
-        velocity_y = velocity_y + gravity 
-        local new_y = player_y + velocity_y
+        velocity_y = velocity_y + (gravity * fps_scale)
+        local new_y = player_y + (velocity_y * fps_scale)
         grounded = false
 
         for i, platform in ipairs(Globals.current_map_globals.Platforms) do
@@ -471,12 +488,12 @@ function OnUpdate()
     -- Smoothly accelerate/decelerate the camera.
     if camera_velocity_y < target_camera_velocity_y then
         camera_velocity_y = math.min(
-            camera_velocity_y + camera_acceleration_y,
+            camera_velocity_y + (camera_acceleration_y * fps_scale),
             target_camera_velocity_y
         )
     elseif camera_velocity_y > target_camera_velocity_y then
         camera_velocity_y = math.max(
-            camera_velocity_y - camera_acceleration_y,
+            camera_velocity_y - (camera_acceleration_y * fps_scale),
             target_camera_velocity_y
         )
     end
@@ -488,7 +505,7 @@ function OnUpdate()
         camera_velocity_y = 0
     end
 
-    local camera_delta_y = camera_velocity_y
+    local camera_delta_y = (camera_velocity_y * fps_scale)
 
     y = math.max(map_min_y, math.min(0, y + camera_delta_y))
     player_y = player_y + camera_delta_y
@@ -507,23 +524,26 @@ function OnUpdate()
 
         if player_x < dead_zone_right then
             -- Outside dead zone: move player toward its center/boundary.
-            player_x = math.min(player_x + 4, dead_zone_right)
+            player_x = math.min(player_x + 4 * fps_scale, dead_zone_right)
             camera_velocity_x = 0
 
         elseif can_move_map then
             -- In dead zone and map can scroll: move map.
-            camera_velocity_x = math.min(camera_velocity_x + camera_acceleration, camera_max_speed)
+            camera_velocity_x = math.min(
+                camera_velocity_x + (camera_acceleration * fps_scale), 
+                camera_max_speed
+            )
             if player_x > dead_zone_right + 0.001 then
-                x = math.max(x - (2.5*(camera_velocity_x/2)), map_min_x)
-                player_x = player_x - (camera_velocity_x/2)
+                x = math.max(x - (2.5*(camera_velocity_x/2) * fps_scale), map_min_x)
+                player_x = player_x - ((camera_velocity_x/2) * fps_scale)
             else
-                x = math.max(x - camera_velocity_x, map_min_x)
+                x = math.max(x - (camera_velocity_x * fps_scale), map_min_x)
             end
         else
             -- Map cannot scroll farther: move player.
             camera_velocity_x = 0
             player_x = math.min(
-                player_x + 4,
+                player_x + 4 * fps_scale,
                 Globals.world_size_x - Globals.player_width
             )
         end
@@ -536,23 +556,26 @@ function OnUpdate()
 
         if player_x > dead_zone_left then
             -- Outside dead zone: move player toward its center/boundary.
-            player_x = math.max(player_x - 4, dead_zone_left)
+            player_x = math.max(player_x - 4 * fps_scale, dead_zone_left)
             camera_velocity_x = 0
 
         elseif can_move_map then
             -- In dead zone and map can scroll: move map.
-            camera_velocity_x = math.min(camera_velocity_x + camera_acceleration, camera_max_speed)
+            camera_velocity_x = math.min(
+                camera_velocity_x + (camera_acceleration * fps_scale), 
+                camera_max_speed
+            )
             if player_x < dead_zone_left then
-                x = math.min(x + (2.5*(camera_velocity_x/2)), 0)
-                player_x = player_x + (camera_velocity_x/2)
+                x = math.min(x + (2.5*(camera_velocity_x/2) * fps_scale), 0)
+                player_x = player_x + ((camera_velocity_x/2) * fps_scale)
             else
-                x = math.min(x + camera_velocity_x, 0)
+                x = math.min(x + (camera_velocity_x * fps_scale), 0)
             end
             
         else
             -- Map cannot scroll farther: move player.
             camera_velocity_x = 0
-            player_x = math.max(player_x - 4, 0)
+            player_x = math.max(player_x - 4 * fps_scale, 0)
         end
 
     else

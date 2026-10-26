@@ -13,6 +13,7 @@ Globals.player_width = 130
 Globals.player_height = 160
 Globals.can_move = true
 Globals.direction = 1                 --: The direction the player is facing (1-RIGHT) (-1-LEFT)
+Globals.fps = 0                       --: the fps of the player (updates every 1 second in CharacterMovement)
 
 --[[
 
@@ -24,11 +25,13 @@ The remaining question is whether it stays correct in multiplayer situations, es
 -- TODO:
 - MOVEMENT BUG - if on platform edge - and walks off (instead of delayed jump) then position is being set wrongly.
 - mob_doesnt_exist todo on mob manager nodegraph. (include a map check)
+- custom button menu
+
+
+- FPS DIFFERENCE?
+- ropes
 - Mobs despawn on last player leave
 - Mobs spawn on player join
-- ropes
-- custom button menu
-- STATS?
 
 
 -- FIXED:
@@ -39,8 +42,6 @@ The remaining question is whether it stays correct in multiplayer situations, es
 - map unsyncs on teleport check
 - Jump down from plat
 
-- Added normal attack delay
-- Added directions to attacks
 ]]
 
 
