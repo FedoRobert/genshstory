@@ -108,7 +108,7 @@ function OnUpdate()
     end
 
     local player_x, player_y = script.object:GetAnchoredPosition()
-
+    local fps_scale = 60 / math.max(Globals.fps or 60, 1)
     local platforms = Globals.current_map_globals.Platforms
 
     -- Jump / drop-through
@@ -161,9 +161,12 @@ function OnUpdate()
 
     -- Horizontal movement: move only this player model
     if move_right and not move_left then
-        player_x = math.min(player_x + 4, Globals.current_map_object.sizeDeltaX - script.object.sizeDeltaX)
+        player_x = math.min(
+            player_x + 4 * fps_scale, 
+            Globals.current_map_object.sizeDeltaX - script.object.sizeDeltaX
+        )
     elseif move_left and not move_right then
-        player_x = math.max(player_x - 4, 0)
+        player_x = math.max(player_x - 4 * fps_scale, 0)
     end
 
     -- Check whether the player is still above their platform
@@ -193,8 +196,8 @@ function OnUpdate()
     if not grounded then
         local previous_y = player_y
 
-        velocity_y = velocity_y + gravity
-        local new_y = player_y + velocity_y
+        velocity_y = velocity_y + gravity * fps_scale
+        local new_y = player_y + velocity_y * fps_scale
 
         grounded = false
 
@@ -259,14 +262,15 @@ function OnUpdate()
     if has_target_position then
         local dx = target_x - player_x
         local dy = target_y - player_y
+        local frame_smoothing = 1 - (1 - smoothing) ^ fps_scale
 
         -- If the discrepancy is tiny, finish the correction.
         if math.abs(dx) < 1 and math.abs(dy) < 1 then
             player_x = target_x
             player_y = target_y
         else
-            player_x = player_x + dx * smoothing
-            player_y = player_y + dy * smoothing
+            player_x = player_x + dx * frame_smoothing
+            player_y = player_y + dy * frame_smoothing
         end
     end
     
