@@ -15,12 +15,17 @@ local ignored_platform = nil
 
 local target_x = 0
 local target_y = 0
-local smoothing = 0.1
+local smoothing = 0.25
 local has_target_position = false
 local snapshot_pending = false
 local target_velocity_y = 0
 local target_grounded = false
 local target_grounded_platform = nil
+local is_climbing_rope = false
+local climbing_rope = nil
+local rope_up = false
+local rope_down = false
+local rope_climb_speed = 4
 
 function OnEnable()
     script.EnableUpdate(script, true)
@@ -33,6 +38,35 @@ function ChangeMovement(move_where, move_boolean)
     elseif move_where == 1 then
         move_left = move_boolean
     end
+end
+
+function SetClimbingRope(bool)
+    is_climbing_rope = bool
+
+    if not bool then
+        climbing_rope = nil
+    end
+end
+
+function SetClimbingRopeRope(rope)
+        local temp = Globals.current_map_globals.Ropes[rope]
+        if not temp then return end
+        climbing_rope = temp
+        grounded = false
+        grounded_platform = nil
+        velocity_y = 0
+end
+
+function SetRopeUp(up)
+    rope_up = up
+end
+
+function SetRopeDown(down)
+    rope_down = down
+end
+
+function GetClimbingRope()
+    return is_climbing_rope
 end
 
 function SetGrounded(bool)
@@ -97,13 +131,56 @@ end
 function GetDucking()
     return ducking
 end
+
+local function UpdateRopeMovement(player_x, player_y, fps_scale)
+    if not is_climbing_rope or not climbing_rope then
+        return player_x, player_y
+    end
+
+    local rope = climbing_rope
+
+    -- Keep the player centered on the rope.
+    player_x = rope.x + rope.width / 2
+        - Globals.player_width / 2
+
+    -- Use the player's center as the climbing position.
+    local player_center_y = player_y + Globals.player_height / 2
+
+    if rope_up then
+        player_center_y = math.min(
+            player_center_y + rope_climb_speed * fps_scale,
+            rope.y + rope.height
+        )
+    elseif rope_down then
+        local next_y = player_center_y - rope_climb_speed * fps_scale
+
+        if next_y <= rope.y then
+            player_center_y = rope.y
+            is_climbing_rope = false
+            climbing_rope = nil
+            grounded = false
+            grounded_platform = nil
+            velocity_y = 0
+        else
+            player_center_y = next_y
+        end
+    end
+
+    player_y = player_center_y - Globals.player_height / 2
+
+    return player_x, player_y
+end
+
 --------------------------------------------------------------------------------
 function OnUpdate()
 
     if snapshot_pending then
-        velocity_y = target_velocity_y
-        grounded = target_grounded
-        grounded_platform = target_grounded_platform
+        if not is_climbing_rope then
+            velocity_y = target_velocity_y
+            grounded = target_grounded
+            grounded_platform = target_grounded_platform
+        end
+        
         snapshot_pending = false
     end
 
@@ -111,8 +188,13 @@ function OnUpdate()
     local fps_scale = 60 / math.max(Globals.fps or 60, 1)
     local platforms = Globals.current_map_globals.Platforms
 
+    -- Rope movement
+    if is_climbing_rope then
+        player_x, player_y = UpdateRopeMovement(player_x, player_y, fps_scale)
+    end
+
     -- Jump / drop-through
-    if grounded and jump then
+    if grounded and jump and not is_climbing_rope then
         if ducking then
             local current_platform = grounded_platform
                 and platforms[grounded_platform]
@@ -159,7 +241,8 @@ function OnUpdate()
         end
     end
 
-    -- Horizontal movement: move only this player model
+    if not is_climbing_rope then
+        -- Horizontal movement: move only this player model
     if move_right and not move_left then
         player_x = math.min(
             player_x + 4 * fps_scale, 
@@ -258,6 +341,8 @@ function OnUpdate()
         end
     end
 
+    end
+    
     -- Apply position to this player only
     if has_target_position then
         local dx = target_x - player_x

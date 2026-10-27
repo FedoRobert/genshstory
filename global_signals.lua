@@ -131,6 +131,14 @@ function UpdatePlayer(sig, params)
         end
     elseif field == "ducking" then
         player_script:SetDucking(value)
+    elseif field == "climbing_rope" then
+        player_script:SetClimbingRope(value)
+    elseif field == "rope_up" then
+        player_script:SetRopeUp(value)
+    elseif field == "rope_down" then
+        player_script:SetRopeDown(value)
+    elseif field == "climbing_rope_id" then
+        player_script:SetClimbingRopeRope(value)
     end
 
     player:SetAsLastSibling()
@@ -140,6 +148,9 @@ function CreatePlayerSignal()
     local sig = game.ServerSignal("create_player")
     local x, y = Globals.player:GetAnchoredPosition()
     local player_script = Globals.player:GetScript(1073741825)
+    local platform = player_script:GetGroundedPlatform() or 0
+    local rope_id = player_script:GetClimbingRopeIndex() or 0
+
     sig:AddInt(Globals.player_id)
     sig:AddFloat(x - Globals.current_map_object.anchoredPositionX)
     sig:AddFloat(y - Globals.current_map_object.anchoredPositionY)
@@ -148,9 +159,12 @@ function CreatePlayerSignal()
     sig:AddBool(player_script:GetMoveRight())
     sig:AddBool(player_script:GetGrounded())
     sig:AddBool(player_script:GetJumping())
-    local platform = player_script:GetGroundedPlatform() or 0
     sig:AddInt(platform)
     sig:AddInt(Globals.current_map)
+    sig:AddBool(player_script:GetClimbingRope())
+    sig:AddInt(rope_id)
+    sig:AddBool(player_script:GetRopeUp())
+    sig:AddBool(player_script:GetRopeDown())
     sig:SendSignal()
 end
 
@@ -158,6 +172,10 @@ function CreatePlayer(sig, params)
     if Globals.players[params[1]] == nil then
         local player = game.InstantiateClientUIControl(1073742598, Globals.current_map_object)
         local player_script = player:GetScript(1073741839)
+        local platform = params[9]
+        if platform == 0 then
+            platform = nil
+        end
     
         player:SetAnchoredPosition(params[2], params[3])
         player_script:SetVelocityY(params[4])
@@ -165,11 +183,14 @@ function CreatePlayer(sig, params)
         player_script:ChangeMovement(0, params[6])
         player_script:SetGrounded(params[7])
         player_script:SetJumping(params[8])
-        local platform = params[9]
-        if platform == 0 then
-            platform = nil
-        end
         player_script:SetGroundedPlatform(platform)
+        player_script:SetRopeUp(params[13])
+        player_script:SetRopeDown(params[14])
+        if is_climbing_rope and rope_id ~= 0 then
+            player_script:SetClimbingRopeRope(rope_id)
+            player_script:SetClimbingRope(true)
+        end
+
         player:SetAsLastSibling()
         Globals.players[params[1]] = player
         
@@ -245,7 +266,6 @@ function DamageNumbers(mob_id, damage)
     for _, value in ipairs(damage_numbers:GetChildren()) do
         value.text = tostring((math.floor(damage)))
         local color = value.fontColor
-        print(color)
         local tween = game.Tween(
             value,  
             {fontColor = Color((color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF, 255)},
@@ -279,7 +299,6 @@ function HitMobs(sig, params)
     -- params[1]: mob_ids           params[2]: current_map      params[3]: damages 
     -- params[4]: source_player     params[5]: remaining_hp
     for index, value in ipairs(params[1]) do
-        print ("Damage: " .. params[3][index] .. " Remaining HP: " .. params[5][index])
         DamageNumbers(value, params[3][index])
         if params[5][index] <= 0 then
             local color = Globals.mobs[value].imageColor
@@ -333,6 +352,10 @@ function OnInit()
     ---@field [8] boolean   -- jumping
     ---@field [9] number    -- Grounded_platform
     ---@field [10] number   -- current_map
+    ---@field [11] boolean  -- is_climbing_rope
+    ---@field [12] number   -- rope_id
+    ---@field [13] boolean  -- rope_up
+    ---@field [14] boolean  -- rope_down
     script:RegisterServerSignalHandler("create_player", CreatePlayer)
 
     ---@class update_player_int

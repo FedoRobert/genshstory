@@ -21,7 +21,7 @@ local camera_max_speed = 4
 
 local camera_velocity_y = 0
 local camera_acceleration_y = 0.5
-local camera_max_speed_y = 4
+local camera_max_speed_y = 6
 
 local climbing_rope = nil
 local rope_climb_speed = 4
@@ -148,7 +148,7 @@ local function FindNearbyRope()
         local distance = math.abs(player_center_x - rope_center_x)
         local vertical_overlap =
             player_y + (Globals.player_height/2) >= rope.y
-            and player_y - (Globals.player_height/2) <= rope.y + rope.height
+            and player_y + (Globals.player_height/2) <= rope.y + rope.height
 
         if vertical_overlap and distance <= closest_distance then
             closest_rope = rope
@@ -157,6 +157,15 @@ local function FindNearbyRope()
     end
 
     return closest_rope
+end
+
+local function GetRopeIndex(target_rope)
+    for i, rope in ipairs(Globals.current_map_globals.Ropes) do
+        if rope == target_rope then
+            return i
+        end
+    end
+    return 0
 end
 
 
@@ -214,6 +223,22 @@ end
 
 function GetGroundedPlatform()
     return grounded_platform
+end
+
+function GetClimbingRope()
+    return climbing_rope ~= nil
+end
+
+function GetClimbingRopeIndex()
+    return GetRopeIndex(climbing_rope)
+end
+
+function GetRopeUp()
+    return rope_up
+end
+
+function GetRopeDown()
+    return rope_down
 end
 
 function ResetMovement()
@@ -285,7 +310,11 @@ function OnEnable()
     script.object:AddKeyEventListener(
         Enum.KeyEventType.KeyboardCraftspersonKey36Down,
         function()
+            if grounded and IsStandingOnPortal() and not wants_to_duck and Globals.can_move then
+                ActivatePortal()
+            end
             if Globals.can_move then
+                SendUpdateSignalBoolean("rope_up", true)
                 rope_up = true
             end
             return true
@@ -295,7 +324,10 @@ function OnEnable()
     script.object:AddKeyEventListener(
         Enum.KeyEventType.KeyboardCraftspersonKey36Up,
         function()
-            rope_up = false
+            if Globals.can_move then
+                SendUpdateSignalBoolean("rope_up", false)
+                rope_up = false
+            end
             return true
         end
     )
@@ -322,8 +354,12 @@ function OnEnable()
     script.object:AddKeyEventListener(
         Enum.KeyEventType.KeyboardCraftspersonKey37Down,
         function()
-            rope_down = true
-            SetWantsToDuck(true)
+            if climbing_rope then
+                rope_down = true
+                SendUpdateSignalBoolean("rope_down", true)
+            else
+                SetWantsToDuck(true)
+            end
             return true
         end
     )
@@ -331,8 +367,17 @@ function OnEnable()
     script.object:AddKeyEventListener(
         Enum.KeyEventType.KeyboardCraftspersonKey37Up,
         function()
-            rope_down = false
-            SetWantsToDuck(false)
+            if climbing_rope then
+                rope_down = false
+                SendUpdateSignalBoolean("rope_down", false)
+            else
+                SetWantsToDuck(false)
+            end
+
+            if rope_down then
+                rope_down = false
+                SendUpdateSignalBoolean("rope_down", false)
+            end
             return true
         end
     )
@@ -367,6 +412,8 @@ function OnUpdate()
 
         if rope then
             climbing_rope = rope
+            SendUpdateSignalInt("climbing_rope_id", GetRopeIndex(rope))
+            SendUpdateSignalBoolean("climbing_rope", true)
             grounded = false
             grounded_platform = nil
             velocity_y = 0
@@ -389,9 +436,10 @@ function OnUpdate()
         -- Jump + direction detaches from the rope.
         if jump and (move_left or move_right) then
             climbing_rope = nil
+            SendUpdateSignalBoolean("climbing_rope", false)
             grounded = false
             grounded_platform = nil
-            velocity_y = jump_force
+            velocity_y = (jump_force / 1.5)
 
         else
             -- Keep player aligned with the rope.
@@ -408,9 +456,9 @@ function OnUpdate()
                 local next_y = local_player_y - rope_climb_speed * fps_scale
 
                 if next_y <= rope.y then
-                    -- Reached the bottom: detach and resume gravity.
                     local_player_y = rope.y
                     climbing_rope = nil
+                    SendUpdateSignalBoolean("climbing_rope", false)
                     grounded = false
                     grounded_platform = nil
                     velocity_y = 0
@@ -420,14 +468,6 @@ function OnUpdate()
             end
 
             player_y = local_player_y + y - (Globals.player_height / 2)
-            --[[script.object:SetAnchoredPosition(player_x, player_y)
-
-            if climbing_rope then
-                return
-            end
-
-            script.object:SetAnchoredPosition(player_x, player_y)
-            return]]
         end
     end
 
@@ -579,8 +619,8 @@ function OnUpdate()
         -- Vertical camera scrolling
     local size_x, size_y = map:GetSizeDelta()
     local map_min_y = Globals.world_size_y - size_y
-    local dead_zone_bottom = Globals.world_size_y * 0.43 - (Globals.player_height / 2)
-    local dead_zone_top = Globals.world_size_y * 0.57 - (Globals.player_height / 2)
+    local dead_zone_bottom = Globals.world_size_y * 0.4 - (Globals.player_height / 2)
+    local dead_zone_top = Globals.world_size_y * 0.6 - (Globals.player_height / 2)
 
     -- Vertical camera scrolling
     local target_camera_velocity_y = 0
