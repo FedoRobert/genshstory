@@ -40,13 +40,13 @@ function GetSkillTargets(skill_hitbox_width, skill_hitbox_height, num_of_targets
     local hit_left, hit_right
 
     if Globals.direction == 1 then
-        hit_left = player_x + Globals.player_width
+        hit_left = player_x + (Globals.player_width/2)
         hit_right = hit_left + skill_hitbox_width
     else
-        hit_right = player_x
+        hit_right = player_x + (Globals.player_width/2)
         hit_left = hit_right - skill_hitbox_width
     end
-    
+
     local hit_bottom = player_y
     local hit_top = player_y + skill_hitbox_height
 

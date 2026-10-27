@@ -18,11 +18,16 @@ local ignored_platform = nil
 local camera_velocity_x = 0
 local camera_acceleration = 0.5
 local camera_max_speed = 4
-local camera_center_speed = 2
 
 local camera_velocity_y = 0
-local camera_acceleration_y = 0.15
-local camera_max_speed_y = 3
+local camera_acceleration_y = 0.5
+local camera_max_speed_y = 4
+
+local climbing_rope = nil
+local rope_climb_speed = 4
+local rope_grab_distance = 15
+local rope_up = false
+local rope_down = false
 
 --[[
     TODO:
@@ -124,6 +129,36 @@ function ActivatePortal()
 
 end
 
+local function FindNearbyRope()
+    local map_globals = Globals.current_map_globals
+    if not map_globals or not map_globals.Ropes then
+        return nil
+    end
+
+    local player_x, player_y = script.object:GetAnchoredPosition()
+    player_x = player_x - Globals.current_map_object.anchoredPositionX
+    player_y = player_y - Globals.current_map_object.anchoredPositionY
+    local player_center_x = player_x + Globals.player_width / 2
+
+    local closest_rope = nil
+    local closest_distance = rope_grab_distance
+
+    for _, rope in ipairs(map_globals.Ropes) do
+        local rope_center_x = rope.x + rope.width / 2
+        local distance = math.abs(player_center_x - rope_center_x)
+        local vertical_overlap =
+            player_y + (Globals.player_height/2) >= rope.y
+            and player_y - (Globals.player_height/2) <= rope.y + rope.height
+
+        if vertical_overlap and distance <= closest_distance then
+            closest_rope = rope
+            closest_distance = distance
+        end
+    end
+
+    return closest_rope
+end
+
 
 function ChangeMovement(move_where, move_boolean)
     if move_where == 0 then
@@ -193,7 +228,6 @@ end
 function StartFPSTimer()
     local fps_tween = game.Tween(script.object, {}, 1)
     fps_tween:SetOnComplete(function()
-        print(fps_counter)
         Globals.fps = fps_counter
         fps_counter = 0
         StartFPSTimer()
@@ -251,9 +285,17 @@ function OnEnable()
     script.object:AddKeyEventListener(
         Enum.KeyEventType.KeyboardCraftspersonKey36Down,
         function()
-            if grounded and IsStandingOnPortal() and not wants_to_duck then
-                ActivatePortal()
+            if Globals.can_move then
+                rope_up = true
             end
+            return true
+        end
+    )
+
+    script.object:AddKeyEventListener(
+        Enum.KeyEventType.KeyboardCraftspersonKey36Up,
+        function()
+            rope_up = false
             return true
         end
     )
@@ -280,6 +322,7 @@ function OnEnable()
     script.object:AddKeyEventListener(
         Enum.KeyEventType.KeyboardCraftspersonKey37Down,
         function()
+            rope_down = true
             SetWantsToDuck(true)
             return true
         end
@@ -288,6 +331,7 @@ function OnEnable()
     script.object:AddKeyEventListener(
         Enum.KeyEventType.KeyboardCraftspersonKey37Up,
         function()
+            rope_down = false
             SetWantsToDuck(false)
             return true
         end
@@ -317,145 +361,217 @@ function OnUpdate()
     local x, y = map:GetAnchoredPosition()
     local player_x, player_y = script.object:GetAnchoredPosition()
 
-    -- Ducking state
-    local new_ducking = false
-    if wants_to_duck and not move_left and not move_right then
-        new_ducking = true
+    -- AUTO-GRAB ROPE WHILE HOLDING UP
+    if rope_up and not climbing_rope and Globals.can_move then
+        local rope = FindNearbyRope()
+
+        if rope then
+            climbing_rope = rope
+            grounded = false
+            grounded_platform = nil
+            velocity_y = 0
+
+            -- Align player to the rope.
+            local player_local_y = player_y - y + (Globals.player_height / 2)
+
+            player_x = rope.x + x + (rope.width / 2) - (Globals.player_width / 2)
+            player_local_y = math.max(rope.y, math.min(player_local_y, rope.y + rope.height))
+
+            player_y = player_local_y + y - (Globals.player_height / 2)
+            script.object:SetAnchoredPosition(player_x, player_y)
+        end
     end
 
-    if new_ducking ~= ducking then
-        ducking = new_ducking
-        SendUpdateSignalBoolean("ducking", ducking)
-    end
+    -- ROPE:
+    if climbing_rope then
+        local rope = climbing_rope
 
-    -- Jump / drop-through
-    if grounded and jump then
-        if ducking then
-            -- Find the platform we're currently standing on.
-            local platforms = Globals.current_map_globals.Platforms
-            local current_platform = grounded_platform
-                and platforms[grounded_platform]
+        -- Jump + direction detaches from the rope.
+        if jump and (move_left or move_right) then
+            climbing_rope = nil
+            grounded = false
+            grounded_platform = nil
+            velocity_y = jump_force
 
-            local lower_platform_exists = false
+        else
+            -- Keep player aligned with the rope.
+            local local_player_y = player_y - y + (Globals.player_height / 2)
+            player_x = rope.x + x + rope.width / 2 - (Globals.player_width / 2)
 
-            if current_platform then
-                -- Convert player screen X to map-local X.
-                local player_center_map_x =
-                    player_x - x + (Globals.player_width / 2)
+            if rope_up then
+                local_player_y = math.min(
+                    local_player_y + rope_climb_speed * fps_scale,
+                    rope.y + rope.height
+                )
 
-                local current_platform_top =
-                    current_platform.y + current_platform.height
+            elseif rope_down then
+                local next_y = local_player_y - rope_climb_speed * fps_scale
 
-                -- Check whether any lower platform is horizontally reachable.
-                for i, platform in ipairs(platforms) do
-                    local platform_top = platform.y + platform.height
-
-                    local horizontal_overlap =
-                        player_center_map_x >= platform.x
-                        and player_center_map_x <= platform.x + platform.width
-
-                    if i ~= grounded_platform
-                        and horizontal_overlap
-                        and platform_top < current_platform_top then
-
-                        lower_platform_exists = true
-                        break
-                    end
+                if next_y <= rope.y then
+                    -- Reached the bottom: detach and resume gravity.
+                    local_player_y = rope.y
+                    climbing_rope = nil
+                    grounded = false
+                    grounded_platform = nil
+                    velocity_y = 0
+                else
+                    local_player_y = next_y
                 end
             end
 
-            if lower_platform_exists then
-                -- Fall through the platform we're standing on.
-                ignored_platform = grounded_platform
+            player_y = local_player_y + y - (Globals.player_height / 2)
+            --[[script.object:SetAnchoredPosition(player_x, player_y)
+
+            if climbing_rope then
+                return
+            end
+
+            script.object:SetAnchoredPosition(player_x, player_y)
+            return]]
+        end
+    end
+
+    -- Ducking state
+    if not climbing_rope then
+        local new_ducking = false
+        if wants_to_duck and not move_left and not move_right then
+            new_ducking = true
+        end
+
+        if new_ducking ~= ducking then
+            ducking = new_ducking
+            SendUpdateSignalBoolean("ducking", ducking)
+        end
+
+        -- Jump / drop-through
+        if grounded and jump then
+            if ducking then
+                -- Find the platform we're currently standing on.
+                local platforms = Globals.current_map_globals.Platforms
+                local current_platform = grounded_platform
+                    and platforms[grounded_platform]
+
+                local lower_platform_exists = false
+
+                if current_platform then
+                    -- Convert player screen X to map-local X.
+                    local player_center_map_x =
+                        player_x - x + (Globals.player_width / 2)
+
+                    local current_platform_top =
+                        current_platform.y + current_platform.height
+
+                    -- Check whether any lower platform is horizontally reachable.
+                    for i, platform in ipairs(platforms) do
+                        local platform_top = platform.y + platform.height
+
+                        local horizontal_overlap =
+                            player_center_map_x >= platform.x
+                            and player_center_map_x <= platform.x + platform.width
+
+                        if i ~= grounded_platform
+                            and horizontal_overlap
+                            and platform_top < current_platform_top then
+
+                            lower_platform_exists = true
+                            break
+                        end
+                    end
+                end
+
+                if lower_platform_exists then
+                    -- Fall through the platform we're standing on.
+                    ignored_platform = grounded_platform
+                    grounded = false
+                    grounded_platform = nil
+                    velocity_y = 0
+
+                    SendUpdateSignalBoolean("jump", true)
+                end
+                -- If no lower platform exists, remain grounded and ducking.
+            else
+                -- Normal jump.
+                velocity_y = jump_force
                 grounded = false
                 grounded_platform = nil
-                velocity_y = 0
-
                 SendUpdateSignalBoolean("jump", true)
             end
-            -- If no lower platform exists, remain grounded and ducking.
-        else
-            -- Normal jump.
-            velocity_y = jump_force
-            grounded = false
-            grounded_platform = nil
-            SendUpdateSignalBoolean("jump", true)
         end
-    end
 
-    if grounded and grounded_platform ~= nil then
+        if grounded and grounded_platform ~= nil then
 
-        local player_center_x = player_x + (Globals.player_width / 2)
-        local platform = Globals.current_map_globals.Platforms[grounded_platform]
-        local platform_left = platform.x + x
-        local platform_right = platform.x + platform.width + x
-
-        local horizontal_overlap =
-            player_center_x >= platform_left and
-            player_center_x <= platform_right
-
-        if not horizontal_overlap then
-            grounded = false
-            grounded_platform = nil
-        end
-    end
-
-    -- Gravity:
-    if not grounded then
-        local previous_y = player_y
-        velocity_y = velocity_y + (gravity * fps_scale)
-        local new_y = player_y + (velocity_y * fps_scale)
-        grounded = false
-
-        for i, platform in ipairs(Globals.current_map_globals.Platforms) do
-
+            local player_center_x = player_x + (Globals.player_width / 2)
+            local platform = Globals.current_map_globals.Platforms[grounded_platform]
             local platform_left = platform.x + x
             local platform_right = platform.x + platform.width + x
-            local player_center_x = player_x + (Globals.player_width / 2)
 
-            local horizontal_overlap = player_center_x >= platform_left and player_center_x <= platform_right
+            local horizontal_overlap =
+                player_center_x >= platform_left and
+                player_center_x <= platform_right
 
-            if horizontal_overlap and i ~= ignored_platform then
-
-                if velocity_y < 0 then
-                    
-                    local platform_top = platform.y + y + platform.height
-                    local previous_bottom = previous_y
-                    local new_bottom = new_y
-
-                    if previous_bottom >= platform_top and new_bottom <= platform_top then
-                        new_y = platform_top
-                        velocity_y = 0
-                        grounded = true
-                        grounded_platform = i
-                        break
-
-                    end
-                end
-
-                if velocity_y > 0 then
-                    
-                    local previous_top = previous_y + Globals.player_height
-                    local new_top = new_y + Globals.player_height
-                    local platform_bottom = platform.y + y
-
-                    if previous_top <= platform_bottom and new_top >= platform_bottom then
-                        new_y = platform_bottom - Globals.player_height
-                        velocity_y = 0
-                        break
-                    end
-                end
+            if not horizontal_overlap then
+                grounded = false
+                grounded_platform = nil
             end
         end
 
-        player_y = new_y
+        -- Gravity:
+        if not grounded then
+            local previous_y = player_y
+            velocity_y = velocity_y + (gravity * fps_scale)
+            local new_y = player_y + (velocity_y * fps_scale)
+            grounded = false
 
-        -- Stop ignoring the platform once the player's feet are below its top.
-        if ignored_platform ~= nil then
-            local platform = Globals.current_map_globals.Platforms[ignored_platform]
+            for i, platform in ipairs(Globals.current_map_globals.Platforms) do
 
-            if platform and player_y < platform.y + y + platform.height then
-                ignored_platform = nil
+                local platform_left = platform.x + x
+                local platform_right = platform.x + platform.width + x
+                local player_center_x = player_x + (Globals.player_width / 2)
+
+                local horizontal_overlap = player_center_x >= platform_left and player_center_x <= platform_right
+
+                if horizontal_overlap and i ~= ignored_platform then
+
+                    if velocity_y < 0 then
+                        
+                        local platform_top = platform.y + y + platform.height
+                        local previous_bottom = previous_y
+                        local new_bottom = new_y
+
+                        if previous_bottom >= platform_top and new_bottom <= platform_top then
+                            new_y = platform_top
+                            velocity_y = 0
+                            grounded = true
+                            grounded_platform = i
+                            break
+
+                        end
+                    end
+
+                    if velocity_y > 0 then
+                        
+                        local previous_top = previous_y + Globals.player_height
+                        local new_top = new_y + Globals.player_height
+                        local platform_bottom = platform.y + y
+
+                        if previous_top <= platform_bottom and new_top >= platform_bottom then
+                            new_y = platform_bottom - Globals.player_height
+                            velocity_y = 0
+                            break
+                        end
+                    end
+                end
+            end
+
+            player_y = new_y
+
+            -- Stop ignoring the platform once the player's feet are below its top.
+            if ignored_platform ~= nil then
+                local platform = Globals.current_map_globals.Platforms[ignored_platform]
+
+                if platform and player_y < platform.y + y + platform.height then
+                    ignored_platform = nil
+                end
             end
         end
     end
@@ -465,7 +581,6 @@ function OnUpdate()
     local map_min_y = Globals.world_size_y - size_y
     local dead_zone_bottom = Globals.world_size_y * 0.43 - (Globals.player_height / 2)
     local dead_zone_top = Globals.world_size_y * 0.57 - (Globals.player_height / 2)
-    local camera_delta_y = 0
 
     -- Vertical camera scrolling
     local target_camera_velocity_y = 0
@@ -514,74 +629,74 @@ function OnUpdate()
     local dead_zone_left = Globals.world_size_x * 0.43 - (Globals.player_width / 2)
     local dead_zone_right = Globals.world_size_x * 0.57 - (Globals.player_width / 2)
 
+    if not climbing_rope then
+        -- MOVE RIGHT --------------------------------------
+        if move_right and not move_left then
 
-    -- MOVE RIGHT --------------------------------------
-    if move_right and not move_left then
+            Globals.direction = 1
+            local map_min_x = Globals.world_size_x - size_x
+            local can_move_map = x > map_min_x
 
-        Globals.direction = 1
-        local map_min_x = Globals.world_size_x - size_x
-        local can_move_map = x > map_min_x
+            if player_x < dead_zone_right then
+                -- Outside dead zone: move player toward its center/boundary.
+                player_x = math.min(player_x + 4 * fps_scale, dead_zone_right)
+                camera_velocity_x = 0
 
-        if player_x < dead_zone_right then
-            -- Outside dead zone: move player toward its center/boundary.
-            player_x = math.min(player_x + 4 * fps_scale, dead_zone_right)
-            camera_velocity_x = 0
-
-        elseif can_move_map then
-            -- In dead zone and map can scroll: move map.
-            camera_velocity_x = math.min(
-                camera_velocity_x + (camera_acceleration * fps_scale), 
-                camera_max_speed
-            )
-            if player_x > dead_zone_right + 0.001 then
-                x = math.max(x - (2.5*(camera_velocity_x/2) * fps_scale), map_min_x)
-                player_x = player_x - ((camera_velocity_x/2) * fps_scale)
+            elseif can_move_map then
+                -- In dead zone and map can scroll: move map.
+                camera_velocity_x = math.min(
+                    camera_velocity_x + (camera_acceleration * fps_scale), 
+                    camera_max_speed
+                )
+                if player_x > dead_zone_right + 0.001 then
+                    x = math.max(x - (2.5*(camera_velocity_x/2) * fps_scale), map_min_x)
+                    player_x = player_x - ((camera_velocity_x/2) * fps_scale)
+                else
+                    x = math.max(x - (camera_velocity_x * fps_scale), map_min_x)
+                end
             else
-                x = math.max(x - (camera_velocity_x * fps_scale), map_min_x)
+                -- Map cannot scroll farther: move player.
+                camera_velocity_x = 0
+                player_x = math.min(
+                    player_x + 4 * fps_scale,
+                    Globals.world_size_x - Globals.player_width
+                )
             end
-        else
-            -- Map cannot scroll farther: move player.
-            camera_velocity_x = 0
-            player_x = math.min(
-                player_x + 4 * fps_scale,
-                Globals.world_size_x - Globals.player_width
-            )
-        end
 
-    -- MOVE LEFT ---------------------------------------
-    elseif move_left and not move_right then
+        -- MOVE LEFT ---------------------------------------
+        elseif move_left and not move_right then
 
-        Globals.direction = -1
-        local can_move_map = x < 0
+            Globals.direction = -1
+            local can_move_map = x < 0
 
-        if player_x > dead_zone_left then
-            -- Outside dead zone: move player toward its center/boundary.
-            player_x = math.max(player_x - 4 * fps_scale, dead_zone_left)
-            camera_velocity_x = 0
+            if player_x > dead_zone_left then
+                -- Outside dead zone: move player toward its center/boundary.
+                player_x = math.max(player_x - 4 * fps_scale, dead_zone_left)
+                camera_velocity_x = 0
 
-        elseif can_move_map then
-            -- In dead zone and map can scroll: move map.
-            camera_velocity_x = math.min(
-                camera_velocity_x + (camera_acceleration * fps_scale), 
-                camera_max_speed
-            )
-            if player_x < dead_zone_left then
-                x = math.min(x + (2.5*(camera_velocity_x/2) * fps_scale), 0)
-                player_x = player_x + ((camera_velocity_x/2) * fps_scale)
+            elseif can_move_map then
+                -- In dead zone and map can scroll: move map.
+                camera_velocity_x = math.min(
+                    camera_velocity_x + (camera_acceleration * fps_scale), 
+                    camera_max_speed
+                )
+                if player_x < dead_zone_left then
+                    x = math.min(x + (2.5*(camera_velocity_x/2) * fps_scale), 0)
+                    player_x = player_x + ((camera_velocity_x/2) * fps_scale)
+                else
+                    x = math.min(x + (camera_velocity_x * fps_scale), 0)
+                end
+                
             else
-                x = math.min(x + (camera_velocity_x * fps_scale), 0)
+                -- Map cannot scroll farther: move player.
+                camera_velocity_x = 0
+                player_x = math.max(player_x - 4 * fps_scale, 0)
             end
-            
-        else
-            -- Map cannot scroll farther: move player.
-            camera_velocity_x = 0
-            player_x = math.max(player_x - 4 * fps_scale, 0)
-        end
 
-    else
-        camera_velocity_x = 0
+        else
+            camera_velocity_x = 0
+        end
     end
-
 
     -- Apply positions
     map:SetAnchoredPosition(x, y)

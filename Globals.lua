@@ -27,9 +27,8 @@ The remaining question is whether it stays correct in multiplayer situations, es
 - mob_doesnt_exist todo on mob manager nodegraph. (include a map check)
 - custom button menu
 
-
-- FPS DIFFERENCE?
-- ropes
+- Top of ropes unattach attach snap
+- CharacterMovementOther and signals on ropes
 - Mobs despawn on last player leave
 - Mobs spawn on player join
 
@@ -42,6 +41,8 @@ The remaining question is whether it stays correct in multiplayer situations, es
 - map unsyncs on teleport check
 - Jump down from plat
 
+- FPS DIFFERENCE?
+- Fixed combat target selection wrong calculation on hit_left and hit_right
 ]]
 
 
