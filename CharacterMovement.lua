@@ -261,6 +261,7 @@ function StartFPSTimer()
 end
 
 function OnEnable()
+    game.PrintClientUITree()
 
     script.object:AddKeyEventListener(
         Enum.KeyEventType.KeyboardCraftspersonKey39Down,
@@ -288,6 +289,7 @@ function OnEnable()
     script.object:AddKeyEventListener(
         Enum.KeyEventType.KeyboardCraftspersonKey38Down,
         function()
+            print("LEFT DOWN")
             if Globals.can_move then
                 ChangeMovement(1, true)
                 SendUpdateSignalBoolean("move_left", true)
@@ -312,6 +314,7 @@ function OnEnable()
         function()
             if grounded and IsStandingOnPortal() and not wants_to_duck and Globals.can_move then
                 ActivatePortal()
+                return true
             end
             if Globals.can_move then
                 SendUpdateSignalBoolean("rope_up", true)
@@ -328,25 +331,6 @@ function OnEnable()
                 SendUpdateSignalBoolean("rope_up", false)
                 rope_up = false
             end
-            return true
-        end
-    )
-
-    script.object:AddKeyEventListener(
-        Enum.KeyEventType.KeyboardJumpKeyDown,
-        function()
-            if Globals.can_move then
-                SetJumping(true)
-            end
-            return true
-        end
-    )
-
-    script.object:AddKeyEventListener(
-        Enum.KeyEventType.KeyboardJumpKeyUp,
-        function()
-            SetJumping(false)
-            SendUpdateSignalBoolean("jump", false)
             return true
         end
     )
@@ -378,6 +362,27 @@ function OnEnable()
                 rope_down = false
                 SendUpdateSignalBoolean("rope_down", false)
             end
+            return true
+        end
+    )
+
+    script.object:AddKeyEventListener(
+        Enum.KeyEventType.KeyboardJumpKeyDown,
+        function()
+                    print("SPACE DOWN", "climbing_rope:", climbing_rope ~= nil,
+              "left:", move_left, "right:", move_right)
+            if Globals.can_move then
+                SetJumping(true)
+            end
+            return true
+        end
+    )
+
+    script.object:AddKeyEventListener(
+        Enum.KeyEventType.KeyboardJumpKeyUp,
+        function()
+            SetJumping(false)
+            SendUpdateSignalBoolean("jump", false)
             return true
         end
     )
@@ -432,7 +437,6 @@ function OnUpdate()
     -- ROPE:
     if climbing_rope then
         local rope = climbing_rope
-
         -- Jump + direction detaches from the rope.
         if jump and (move_left or move_right) then
             climbing_rope = nil

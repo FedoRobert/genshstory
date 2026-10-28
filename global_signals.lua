@@ -186,9 +186,9 @@ function CreatePlayer(sig, params)
         player_script:SetGroundedPlatform(platform)
         player_script:SetRopeUp(params[13])
         player_script:SetRopeDown(params[14])
-        if is_climbing_rope and rope_id ~= 0 then
-            player_script:SetClimbingRopeRope(rope_id)
-            player_script:SetClimbingRope(true)
+        if params[11] and params[12] ~= 0 then
+            player_script:SetClimbingRopeRope(params[12])
+            player_script:SetClimbingRope(params[11])
         end
 
         player:SetAsLastSibling()

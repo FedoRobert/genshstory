@@ -67,7 +67,6 @@ function GetSkillTargets(skill_hitbox_width, skill_hitbox_height, num_of_targets
 
         if overlaps then
             local distance = player_x - mob_right
-
             table.insert(targets, {
                 id = id,
                 distance = distance

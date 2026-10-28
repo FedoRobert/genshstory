@@ -17,32 +17,25 @@ Globals.fps = 0                       --: the fps of the player (updates every 1
 
 --[[
 
-The remaining question is whether it stays correct in multiplayer situations, especially when:
-- Both players move simultaneously.
-- One player jumps while the other scrolls the map.
-- A player lands on a platform while the camera is moving.
-
 -- TODO:
 - MOVEMENT BUG - if on platform edge - and walks off (instead of delayed jump) then position is being set wrongly.
 - mob_doesnt_exist todo on mob manager nodegraph. (include a map check)
 - custom button menu
 
-- Top of ropes unattach attach snap
-- CharacterMovementOther and signals on ropes
+
+
 - Mobs despawn on last player leave
 - Mobs spawn on player join
 
 
--- FIXED:
-- Fix on player map move query mob positions
-- portal on second map back to first doesnt work
-- Move current_map check to Client side and not on server (otherwise need to find a way to update current_map on customvariable playerself)
-- Remove movement ability while teleporting
-- map unsyncs on teleport check
-- Jump down from plat
+- Bugs:
+- [MAJOR] ^>SPACE detach speed bug
 
-- FPS DIFFERENCE?
-- Fixed combat target selection wrong calculation on hit_left and hit_right
+
+-- FIXED:
+- CreatePlayer shake on rope
+- Top of ropes unattach attach snap
+
 ]]
 
 
