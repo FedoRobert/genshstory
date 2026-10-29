@@ -168,6 +168,7 @@ function CreatePlayerSignal()
     sig:AddInt(rope_id)
     sig:AddBool(player_script:GetRopeUp())
     sig:AddBool(player_script:GetRopeDown())
+    sig:AddString(Globals.player_name)
     sig:SendSignal()
 end
 
@@ -193,10 +194,11 @@ function CreatePlayer(sig, params)
             player_script:SetClimbingRopeRope(params[12])
             player_script:SetClimbingRope(params[11])
         end
+        print(params[15])
+        player:GetChild("nickname").text = params[15]
 
         player:SetAsLastSibling()
         Globals.players[params[1]] = player
-        
         CreatePlayerSignal()
     end
     
@@ -328,17 +330,20 @@ function RemovePlayerFromMap(sig, params)
 
 end
 
+function OnEnable()
+    script.object:GetChild("Character"):GetChild("nickname").text = Globals.player_name
+end
 
-function OnInit() 
+function OnInit()
 
     Globals.current_map_globals = require("Map/Map")
     Globals.players = {}
     Globals.mobs = {}
-    Globals.player_id =
-        game.GetGlobalCustomVariableValue(Enum.CustomVariableEntityType.PlayerSelf, "player_id")
+    Globals.player_id = game.GetGlobalCustomVariableValue(Enum.CustomVariableEntityType.PlayerSelf, "player_id")
+    Globals.player_name = game.GetGlobalCustomVariableValue(Enum.CustomVariableEntityType.PlayerSelf, "player_name")
 
     ---@class moved_to_map_x
-    ---@field [1] number    -- ???
+    ---@field [1] number    -- new_player_id
     ---@field [2] number    -- map UI
     ---@field [3] string    -- mapX
     ---@field [4] number    -- map_number
@@ -359,6 +364,7 @@ function OnInit()
     ---@field [12] number   -- rope_id
     ---@field [13] boolean  -- rope_up
     ---@field [14] boolean  -- rope_down
+    ---@field [15] string   -- player_name
     script:RegisterServerSignalHandler("create_player", CreatePlayer)
 
     ---@class update_player_int

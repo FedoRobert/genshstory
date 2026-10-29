@@ -20,15 +20,13 @@ Globals.fps = 0                       --: the fps of the player (updates every 1
 - FIXME: MOVEMENT BUG - if on platform edge - and walks off (instead of delayed jump) then position is being set wrongly.
 - TODO: mob_doesnt_exist todo on mob manager nodegraph. (include a map check)
 - TODO: custom button menu
-- TODO: Mobs despawn on last player leave
-- TODO: Mobs spawn on player join
-
+- TODO: Mobs spawn on player join (check str_to_int why clear on clear mobs)
+- FIXME: only 1 mob respawns
 
 
 -- FIXED:
-- CreatePlayer shake on rope
-- Top of ropes unattach attach snap
-- FIXME: (TEST) [MAJOR] ^>SPACE detach speed bug 
+
+
 ]]
 
 
