@@ -261,7 +261,6 @@ function StartFPSTimer()
 end
 
 function OnEnable()
-    game.PrintClientUITree()
 
     script.object:AddKeyEventListener(
         Enum.KeyEventType.KeyboardCraftspersonKey39Down,
@@ -289,7 +288,6 @@ function OnEnable()
     script.object:AddKeyEventListener(
         Enum.KeyEventType.KeyboardCraftspersonKey38Down,
         function()
-            print("LEFT DOWN")
             if Globals.can_move then
                 ChangeMovement(1, true)
                 SendUpdateSignalBoolean("move_left", true)
@@ -369,8 +367,6 @@ function OnEnable()
     script.object:AddKeyEventListener(
         Enum.KeyEventType.KeyboardJumpKeyDown,
         function()
-                    print("SPACE DOWN", "climbing_rope:", climbing_rope ~= nil,
-              "left:", move_left, "right:", move_right)
             if Globals.can_move then
                 SetJumping(true)
             end
@@ -438,7 +434,7 @@ function OnUpdate()
     if climbing_rope then
         local rope = climbing_rope
         -- Jump + direction detaches from the rope.
-        if jump and (move_left or move_right) then
+        if jump and (move_left or move_right) and not rope_up and not rope_down then
             climbing_rope = nil
             SendUpdateSignalBoolean("climbing_rope", false)
             grounded = false

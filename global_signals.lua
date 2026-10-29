@@ -31,13 +31,16 @@ function MoveMap(sig, params)
 
         had_map = true
         previous_map_index = Globals.current_map_object.prefabIndex
+
         game.DestroyClientUIControl(Globals.current_map_object)
-        Globals.players = {}
 
         local signal = game.ServerSignal("player_left_map")
         signal:AddInt(Globals.player_id)
         signal:AddInt(Globals.current_map)
+        signal:AddInt(#Globals.players)
         signal:SendSignal()
+
+        Globals.players = {}
     end
     
     Globals.current_map_globals.Portals = {}
@@ -328,10 +331,10 @@ end
 
 function OnInit() 
 
-    Globals.current_map_globals = require("Map")
+    Globals.current_map_globals = require("Map/Map")
     Globals.players = {}
     Globals.mobs = {}
-    Globals.player_id = 
+    Globals.player_id =
         game.GetGlobalCustomVariableValue(Enum.CustomVariableEntityType.PlayerSelf, "player_id")
 
     ---@class moved_to_map_x
@@ -420,6 +423,7 @@ function OnInit()
     ---@class player_left_map
     ---@field [1] number    -- leave_id
     ---@field [2] number    -- current_map
+    ---@field [3] number    -- players_left_on_map
     script:RegisterServerSignalHandler("player_left_map", RemovePlayerFromMap)
     
 end
