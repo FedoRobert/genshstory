@@ -1,4 +1,5 @@
 local Globals = require("Globals")
+local ItemDatabase = require("ItemDatabase")
 local inactive_title_color = Color(152,159,165,255)
 local active_title_color = Color(76,154,227,255)
 local active_tab
@@ -39,6 +40,7 @@ function InitInventory(category, size)
         inventories[category][slot_index] = {
             control = control,
             image = control:GetChild("item_image"),
+            quantity_image = control:GetChild("quantity_text"),
             item = nil
         }
 
@@ -48,7 +50,6 @@ function InitInventory(category, size)
         control:GetChild("cursor_event"):AddCursorEventListener(
             Enum.CursorEventType.CursorClick,
             function(eventData)
-                print("trying")
                 local current_time = os.clock()
 
                 if current_time - last_click_time <= double_click_interval then
@@ -56,7 +57,6 @@ function InitInventory(category, size)
                     local slot = inventories[category][slot_index]
 
                     if slot.item ~= nil then
-                        print("Double-clicked item:", slot.item)
                         --DeleteItemFromSlot(category, slot.control)
                     end
 
@@ -81,10 +81,13 @@ function SelectItem(category, control)
         index = index,
         item = slot.item,
         image = slot.image,
+        quantity_image = slot.quantity_image,
+        quantity = slot.quantity_image.text,
         original_x = slot.image.anchoredPositionX,
         original_y = slot.image.anchoredPositionY
     }
 
+    slot.quantity_image.parent = script.object.parent
     slot.image.parent = script.object.parent
     script:EnableUpdate(true)
 end
@@ -106,26 +109,33 @@ function PlaceItem(category, control)
     end
 
     -- Don't overwrite an occupied slot.
-    if target == nil or target.item ~= nil then return end
+    if target == nil then return end
 
     local source = inventories[selected_item.category][selected_item.index]
 
+    local moving_item = selected_item.item
+    local moving_quantity = selected_item.quantity_image.text
+    local target_item = target.item
+    local target_quantity = target.quantity_image.text
+
     selected_item.image:SetVisible(false)
+    selected_item.quantity_image.text = ""
     selected_item.image.parent = source.control
+    selected_item.quantity_image.parent = source.control
     selected_item.image:SetAnchoredPosition(selected_item.original_x, selected_item.original_y)
+    selected_item.quantity_image:SetAnchoredPosition(selected_item.original_x, selected_item.original_y)
     selected_item.image:SetAsLastSibling()
+    selected_item.quantity_image:SetAsLastSibling()
 
-    local image = game.InstantiateClientUIControl(selected_item.image.prefabIndex, target.control)
+    ReplaceSlotItem(target, moving_item, moving_quantity)
 
-    local target_x, target_y = target.image:GetAnchoredPosition()
-    game.DestroyClientUIControl(target.image)
-    image:SetAnchoredPosition(target_x, target_y)
-    image:SetAsLastSibling()
-    target.image = image
-    target.item = selected_item.item
-
-    source.image:SetVisible(false)
-    source.item = nil
+    if target_item ~= nil then
+        ReplaceSlotItem(source, target_item, target_quantity)
+    else
+        source.image:SetVisible(false)
+        source.quantity_image.text = ""
+        source.item = nil
+    end
 
     selected_item = nil
     script:EnableUpdate(false)
@@ -137,28 +147,84 @@ function CancelSelection()
     local source = inventories[selected_item.category][selected_item.index]
 
     selected_item.image.parent = source.control
+    selected_item.quantity_image.parent = source.control
     selected_item.image:SetAnchoredPosition(selected_item.original_x, selected_item.original_y)
+    selected_item.quantity_image:SetAnchoredPosition(selected_item.original_x, selected_item.original_y)
     selected_item.image:SetAsLastSibling()
+    selected_item.quantity_image:SetAsLastSibling()
 
     selected_item = nil
     script:EnableUpdate(false)
 end
 
-function AddItem(category, item)
-    -- ITEM: item_id, image_index
-    for i, slot in ipairs(inventories[category]) do
-        if slot.item == nil then
-            slot.item = item.item_id
-            local x,y = slot.image:GetAnchoredPosition()
-            game.DestroyClientUIControl(slot.image)
-            slot.image = game.InstantiateClientUIControl(item.image_index, slot.control)
-            slot.image:SetAnchoredPosition(x,y)
-            slot.image:SetAsLastSibling()
-            return i
+function ReplaceSlotItem(slot, item_id, quantity)
+    local item_data = ItemDatabase[item_id]
+
+    local x, y = slot.image:GetAnchoredPosition()
+    game.DestroyClientUIControl(slot.image)
+    local image = game.InstantiateClientUIControl(item_data.image_index, slot.control)
+
+    image:SetAnchoredPosition(x, y)
+    image:SetAsLastSibling()
+
+    slot.image = image
+    slot.item = item_id
+    slot.quantity_image.text = quantity
+    slot.quantity_image:SetVisible(CalculateVisibility(item_data.category, tonumber(quantity)))
+    slot.quantity_image:SetAsLastSibling()
+end
+
+function AddItem(item_id, amount)
+    local item_data = ItemDatabase[item_id]
+    if item_data == nil or amount <= 0 then return end
+
+    local inventory = inventories[item_data.category]
+    if inventory == nil then return end
+
+    local remaining = amount
+
+    if item_data.stackable then
+        for i, slot in ipairs(inventory) do
+            if slot.item == item_id and tonumber(slot.quantity_image.text) < item_data.max_stack then
+                local space = item_data.max_stack - slot.quantity_image.text
+                local added = math.min(remaining, space)
+                slot.quantity_image.text = tostring(tonumber(slot.quantity_image.text) + added)
+                remaining = remaining - added
+
+                if remaining <= 0 then
+                    return true
+                end
+            end
         end
     end
 
-    return nil
+    for _, slot in ipairs(inventory) do
+        if slot.item == nil then
+            local stack_amount = item_data.stackable and math.min(remaining, item_data.max_stack) or 1
+
+            slot.item = item_id
+            slot.quantity_image.text = tostring(stack_amount)
+
+            local x, y = slot.image:GetAnchoredPosition()
+            game.DestroyClientUIControl(slot.image)
+
+            slot.image = game.InstantiateClientUIControl(item_data.image_index, slot.control)
+            slot.image:SetAnchoredPosition(x, y)
+            slot.quantity_image:SetVisible(CalculateVisibility(item_data.category, stack_amount))
+            slot.image:SetAsLastSibling()
+            slot.quantity_image:SetAsLastSibling()
+
+            remaining = remaining - stack_amount
+
+            if remaining <= 0 then
+                return true
+            end
+        end
+    end
+
+    
+    -- FIXME:
+    return false
 end
 
 function DeleteItemFromSlot(category, control)
@@ -168,6 +234,7 @@ function DeleteItemFromSlot(category, control)
     local slot = inventories[category][index + 1]
     if slot == nil or slot.item == nil then return end
     slot.image:SetVisible(false)
+    slot.quantity_image.text = ""
     slot.item = nil
 end
 
@@ -183,6 +250,13 @@ function DeleteItemById(item_id)
     return false
 end
 
+function CalculateVisibility(category, amount)
+    if (category == "equip" or category == "cash") and amount <= 1 then
+        return false
+    end
+    return true
+end
+
 function OnInit()
 
     active_tab = script.object:GetChild("title_equip")
@@ -191,6 +265,7 @@ function OnInit()
         Enum.KeyEventType.KeyboardCraftspersonKey16Down,
         function()
             if script.object.visible then
+                CancelSelection()
                 script.object:SetVisible(false)
             else
                 script.object:SetAsLastSibling()
@@ -229,6 +304,7 @@ function OnInit()
 
         source.item = nil
         source.image:SetVisible(false)
+        source.quantity_image.text = ""
         source.image.parent = source.control
         source.image:SetAsLastSibling()
         source.image:SetAnchoredPosition(selected_item.original_x, selected_item.original_y)
@@ -248,12 +324,11 @@ function OnInit()
 end
 
 function OnStart()
-    AddItem("equip", {item_id = 0, image_index = 1073743509})
-    AddItem("equip", {item_id = 0, image_index = 1073743509})
-    AddItem("equip", {item_id = 0, image_index = 1073743509})
-    AddItem("cash", {item_id = 0, image_index = 1073743509})
-    AddItem("etc", {item_id = 0, image_index = 1073743509})
-    AddItem("etc", {item_id = 0, image_index = 1073743509})
+    AddItem(1001, 105)
+    AddItem(1002, 5)
+    AddItem(1002, 1)
+    AddItem(1001, 0)
+
 end
 
 function OnUpdate()
@@ -261,4 +336,5 @@ function OnUpdate()
 
     local x, y = game.GetCursorUIPos()
     selected_item.image:SetAnchoredPosition(x - world_size_x/2 , y - world_size_y/2)
+    selected_item.quantity_image:SetAnchoredPosition(x - world_size_x/2 , y - world_size_y/2)
 end

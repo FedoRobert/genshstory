@@ -22,6 +22,7 @@ Globals.fps = 0                       --: the fps of the player (updates every 1
 - TODO: custom button menu
 - TODO: Mobs spawn on player join (check str_to_int why clear on clear mobs)
 - FIXME: only 1 mob respawns
+- TODO: custom chat?
 
 
 -- FIXED:
