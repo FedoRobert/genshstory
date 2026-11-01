@@ -12,7 +12,7 @@ function OnEnable()
                     canNormalAttack = true
                 end)
                 delay:Play()
-                local targets, damage = GetSkillTargets(100, 100, 1)
+                local targets, damage = GetSkillTargets(200, 100, 1)
                 if #targets ~= 0 then
                     local sig = game.ServerSignal("hit_mobs_server")
                     sig:AddIntList(targets)
@@ -47,8 +47,23 @@ function GetSkillTargets(skill_hitbox_width, skill_hitbox_height, num_of_targets
         hit_left = hit_right - skill_hitbox_width
     end
 
+    print("GETTARGETS: " .. Globals.direction .. ", " .. hit_left .. ", " .. hit_right .. ", player: " .. player_x)
+
     local hit_bottom = player_y
     local hit_top = player_y + skill_hitbox_height
+
+    print("--- [DEBUG] Globals.mobs dump ---")
+for id, mob in pairs(Globals.mobs) do
+    print(string.format("Key: %s | Type: %s | Value: %s", tostring(id), type(mob), tostring(mob)))
+    
+    -- If mob is a table struct (e.g. { control = UIControl, hp = 100 })
+    if type(mob) == "table" then
+        for field_key, field_val in pairs(mob) do
+            print(string.format("  └─ Field [%s]: %s (%s)", tostring(field_key), tostring(field_val), type(field_val)))
+        end
+    end
+end
+print("--------------------------------")
 
     for id, mob in pairs(Globals.mobs) do
         local mob_x, mob_y = mob:GetAnchoredPosition()
@@ -60,13 +75,14 @@ function GetSkillTargets(skill_hitbox_width, skill_hitbox_height, num_of_targets
         local mob_top = mob_y + mob_height
 
         local overlaps =
-            hit_left < mob_right and
-            hit_right > mob_left and
-            hit_bottom < mob_top and
-            hit_top > mob_bottom
+            hit_left <= mob_right and
+            hit_right >= mob_left and
+            hit_bottom <= mob_top and
+            hit_top >= mob_bottom
 
         if overlaps then
-            local distance = player_x - mob_right
+            local distance = math.abs(player_x - ((mob_right + mob_left)/2))
+            print(distance)
             table.insert(targets, {
                 id = id,
                 distance = distance
@@ -82,6 +98,7 @@ function GetSkillTargets(skill_hitbox_width, skill_hitbox_height, num_of_targets
     local count = math.min(num_of_targets, #targets)
 
     for i = 1, count do
+        print(targets[i])
         table.insert(result, targets[i].id)
         table.insert(damage, 10)
     end

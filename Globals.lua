@@ -18,19 +18,18 @@ Globals.fps = 0                       --: the fps of the player (updates every 1
 --[[
 
 - FIXME: MOVEMENT BUG - if on platform edge - and walks off (instead of delayed jump) then position is being set wrongly.
-- TODO: mob_doesnt_exist todo on mob manager nodegraph. (include a map check)
 - TODO: custom button menu
-- FIXME: DIRECTION detection is wrong? (on normal attack)
-- TODO: MOB platform movement (be able to fall down)
-
-- fixed: current_mobs counter on GlobalVariable on mob kill
-- fixed: check why more mobs spawn than needed
-- fixed: added mob_manager entities destruction on empty map and recreation on first arrival
-- fixed: Remove player_id from old map when teleporting.
-- FIXME: CANT ATTACK A MOB DURING FADE AWAY(DEATH)
+- TODO: Mob appear animation
+- TODO: Mob-getting-damage knockback
+- TODO: Mob-doing-damage knockback
 
 
 -- FIXED:
+- fixed: DIRECTION detection is wrong? (on normal attack)
+- fixed: CANT ATTACK A MOB DURING FADE AWAY(DEATH)
+- fixed: if querymobs fails because of current_map not equal, resend to server and ask again.
+- fixed: MOB platform movement (be able to fall down)
+
 
 
 ]]

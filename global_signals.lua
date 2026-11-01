@@ -42,6 +42,7 @@ function MoveMap(sig, params)
         signal:SendSignal()
 
         Globals.players = {}
+        Globals.mobs = {}
     end
     
     Globals.current_map_globals.Portals = {}
@@ -247,17 +248,24 @@ end
 
 function UpdateMobMovement(sig, params)
     if Globals.mobs[params[1]] == nil then
-        -- TODO: SIGNAL BACK NO MOB
-        -- WITH MAP AND STUFF!
+        local signal = game.ServerSignal("moved_to_map_x")
+        signal:AddInt(params[3])
+        signal:AddInt(0)
+        signal:AddString("map" .. params[2])
+        signal:AddInt(params[2])
+        signal:AddString("map0")
+        signal:SendSignal()
         return
-    end 
+    end
     local mob_script = Globals.mobs[params[1]]:GetScript(1073741840)
     mob_script:SetMovement(params[3], params[4])
 
 end
 
 function QueryMobs(sig, params)
-    -- TODO: check current_map for safety and signal back to server if needed
+    if Globals.current_map ~= params[2] then
+        
+    end
     local id_list = {}
     local x_list = {}
     local y_list = {}
@@ -329,15 +337,16 @@ function HitMobs(sig, params)
         DamageNumbers(value, params[3][index])
         if params[5][index] <= 0 then
             local color = Globals.mobs[value].imageColor
+            local mob_control = Globals.mobs[value]
             local fade_out = game.Tween(
-                Globals.mobs[value], 
+                mob_control,
                 {imageColor = Color((color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF, 0)},
                 0.5
             )
             fade_out:SetOnComplete(function()
-                                    game.DestroyClientUIControl(Globals.mobs[value])
-                                    Globals.mobs[value] = nil
+                                    game.DestroyClientUIControl(mob_control)
                                     end)
+            Globals.mobs[value] = nil
             fade_out:Play()
         end
     end
@@ -447,6 +456,7 @@ function OnInit()
     ---@class request_mobs
     ---@field [1] number    -- requester_entity
     ---@field [2] number    -- current_map
+    ---@field [3] number    -- requester_id
     script:RegisterServerSignalHandler("request_mobs", QueryMobs)
 
     ---@class hit_mobs_player
