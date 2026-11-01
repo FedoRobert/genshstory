@@ -26,6 +26,7 @@ function MoveMap(sig, params)
 
     local had_map = false
     local previous_map_index
+    local previous_map = Globals.current_map or 0
     
     if Globals.current_map_object ~= nil then
 
@@ -56,6 +57,7 @@ function MoveMap(sig, params)
     signal:AddInt(0)
     signal:AddString("map" .. Globals.current_map)
     signal:AddInt(Globals.current_map)
+    signal:AddString("map" .. previous_map)
     signal:SendSignal()
     
     Globals.current_map_object = game.InstantiateClientUIControl(params[2], script.object)
@@ -367,6 +369,7 @@ function OnInit()
     ---@field [2] number    -- map UI
     ---@field [3] string    -- mapX
     ---@field [4] number    -- map_number
+    ---@field [5] string    -- old mapX (from where arrived)
     script:RegisterServerSignalHandler("moved_to_map_x", TeleportWithFade)
     
     ---@class create_player
