@@ -223,6 +223,26 @@ function CreateMob(sig, params)
     Globals.mobs[params[1]] = mob
 end
 
+function CreateMobsFromQuery(sig, params)
+    for id, mob in pairs(Globals.mobs) do
+        if mob then
+            game.DestroyClientUIControl(mob)
+        end
+    end
+    Globals.mobs = {}
+
+    local ids = params[1]
+    local templates = params[4]
+    local x_pos = params[2]
+    local y_pos = params[3]
+    if ids then
+        for i = 1, #ids do
+            CreateMob(sig, { ids[index], templates[index], x_pos[index], y_pos[index]})
+        end
+    end
+    
+end
+
 function UpdateMobMovement(sig, params)
     if Globals.mobs[params[1]] == nil then
         -- TODO: SIGNAL BACK NO MOB
@@ -405,6 +425,14 @@ function OnInit()
     ---@field [4] number    -- y
     ---@field [5] number    -- current_map
     script:RegisterServerSignalHandler("mob_created", CreateMob)
+
+    ---@class response_mobs
+    ---@field [1] number[]  -- id_list
+    ---@field [2] number[]  -- x_list
+    ---@field [3] number[]  -- y_list
+    ---@field [4] number[]  -- ui_list
+    ---@field [5] number    -- requester_entity
+    script:RegisterServerSignalHandler("response_mobs", CreateMobsFromQuery)
 
     ---@class update_mob_movement
     ---@field [1] number    -- id

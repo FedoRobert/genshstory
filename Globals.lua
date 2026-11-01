@@ -21,8 +21,10 @@ Globals.fps = 0                       --: the fps of the player (updates every 1
 - TODO: mob_doesnt_exist todo on mob manager nodegraph. (include a map check)
 - TODO: custom button menu
 - TODO: Mobs spawn on player join (check str_to_int why clear on clear mobs)
-- FIXME: only 1 mob respawns
-- TODO: custom chat?
+
+- FIXME: current_mobs counter on GlobalVariable on mob kill
+- FIXME: check why more mobs spawn than needed
+- FIXME: Remove player_id from old map when teleporting.
 
 
 -- FIXED:
