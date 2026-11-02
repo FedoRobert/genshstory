@@ -20,10 +20,19 @@ function OnEnable()
                     sig:AddFloatList(damage)
                     sig:AddString("map" .. Globals.current_map)
                     sig:AddInt(Globals.player_id)
+                    sig:AddInt(Globals.direction)
                     sig:SendSignal()
                 end
             
             end
+            return true
+        end
+    )
+
+    script.object:AddKeyEventListener(
+        Enum.KeyEventType.KeyboardMoveLeftKeyUp,
+        function()
+            Globals.player_script:ApplyKnockback(-Globals.direction)
             return true
         end
     )

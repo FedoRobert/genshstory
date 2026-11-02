@@ -337,11 +337,11 @@ end
 
 function HitMobs(sig, params)
     -- params[1]: mob_ids           params[2]: current_map      params[3]: damages 
-    -- params[4]: source_player     params[5]: remaining_hp
+    -- params[4]: source_player     params[5]: remaining_hp     params[6]: source_player_direction
     for index, value in ipairs(params[1]) do
         DamageNumbers(value, params[3][index])
         local mob_control = Globals.mobs[value]
-        ApplyKnockbackTween(mob_control)
+        ApplyKnockbackTween(mob_control, params[6])
         if params[5][index] <= 0 then
             local color = Globals.mobs[value].imageColor
             local fade_out = game.Tween(mob_control, {sizeDeltaX = 0, sizeDeltaY = 0}, 0.5)
@@ -354,7 +354,7 @@ function HitMobs(sig, params)
 
 end
 
-function ApplyKnockbackTween(mob_control)
+function ApplyKnockbackTween(mob_control, direction)
     if not mob_control then return end
 
     local start_x = mob_control.anchoredPositionX
@@ -374,16 +374,16 @@ function ApplyKnockbackTween(mob_control)
         end
     end
 
-    local raw_target_x = start_x + (35 * Globals.direction)
+    local raw_target_x = start_x + (20 * direction)
     local target_x = math.max(min_x, math.min(raw_target_x, max_x))
     local target_y_peak = start_y + 15
 
-    local x_tween = game.Tween(mob_control, {anchoredPositionX = target_x}, 1)
+    local x_tween = game.Tween(mob_control, {anchoredPositionX = target_x}, 0.3)
     x_tween:SetEase(Enum.EaseType.OutQuad)
     local y_seq = game.TweenSequence()
-    local y_up = game.Tween(mob_control, {anchoredPositionY = target_y_peak}, 0.2)
+    local y_up = game.Tween(mob_control, {anchoredPositionY = target_y_peak}, 0.15)
     y_up:SetEase(Enum.EaseType.OutQuad)
-    local y_down = game.Tween(mob_control, {anchoredPositionY = start_y}, 0.2)
+    local y_down = game.Tween(mob_control, {anchoredPositionY = start_y}, 0.15)
     y_down:SetEase(Enum.EaseType.InQuad)
 
     y_seq:Append(y_up)
@@ -398,6 +398,23 @@ function RemovePlayerFromMap(sig, params)
         Globals.players[params[1]] = nil
     end
 
+end
+
+function OnPlayerKnockback(sig, params)
+    local target_id = params[1]
+    local dir = params[2]
+    local force_x = params[3]
+    local force_y = params[4]
+    local map_num = params[5]
+
+    -- Apply to other players on the same map
+    if map_num == Globals.current_map and target_id ~= Globals.player_id then
+        local other_player = Globals.players[target_id]
+        if other_player ~= nil then
+            local other_script = other_player:GetScript(1073741839)
+            other_script:ApplyKnockback(dir, force_x, force_y)
+        end
+    end
 end
 
 function OnEnable()
@@ -504,6 +521,7 @@ function OnInit()
     ---@field [3] number[]  -- damage list
     ---@field [4] number    -- source_player id
     ---@field [5] number[]  -- remaining_hp list
+    ---@field [6] number    -- source_player direction
     script:RegisterServerSignalHandler("hit_mobs_player", HitMobs)
 
     ---@class player_left_map
@@ -511,5 +529,13 @@ function OnInit()
     ---@field [2] number    -- current_map
     ---@field [3] number    -- players_left_on_map
     script:RegisterServerSignalHandler("player_left_map", RemovePlayerFromMap)
+
+    ---@class player_knockback
+    ---@field [1] number  -- target_player_id
+    ---@field [2] number  -- direction (-1 or 1)
+    ---@field [3] number  -- force_x
+    ---@field [4] number  -- force_y
+    ---@field [5] number  -- current_map
+    script:RegisterServerSignalHandler("player_knockback", OnPlayerKnockback)
     
 end

@@ -4,12 +4,23 @@ local move_right = false
 
 local velocity_y = 0
 local gravity = -1
+local max_fall_speed = -18
 local grounded = false
 local grounded_platform = nil
 
 function SetMovement(left, right)
     move_left = left
     move_right = right
+end
+
+function GetDirection()
+    if move_right and not move_left then
+        return 1
+    elseif move_left and not move_right then
+        return -1
+    else
+        return 0
+    end
 end
 
 function OnEnable() 
@@ -66,7 +77,7 @@ function OnUpdate()
     if not grounded then
         local previous_y = y
 
-        velocity_y = velocity_y + gravity * fps_scale
+        velocity_y = math.max(velocity_y + gravity * fps_scale, max_fall_speed)
         local new_y = y + velocity_y * fps_scale
 
         local mob_center_x = x + (mob_width / 2)

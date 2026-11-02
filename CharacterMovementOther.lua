@@ -7,6 +7,7 @@ local jump = false
 
 local velocity_y = 0
 local gravity = -1
+local max_fall_speed = -18
 local jump_force = 15
 local grounded = true
 local ducking = false
@@ -27,6 +28,9 @@ local rope_up = false
 local rope_down = false
 local rope_climb_speed = 4
 
+local is_knocked_back = false
+local knockback_speed_x = 0
+
 function OnEnable()
     script.EnableUpdate(script, true)
 end
@@ -45,6 +49,9 @@ function SetClimbingRope(bool)
 
     if not bool then
         climbing_rope = nil
+    else
+        is_knocked_back = false
+        knockback_speed_x = 0
     end
 end
 
@@ -55,6 +62,8 @@ function SetClimbingRopeRope(rope)
         grounded = false
         grounded_platform = nil
         velocity_y = 0
+        is_knocked_back = false
+        knockback_speed_x = 0
 end
 
 function SetRopeUp(up)
@@ -130,6 +139,16 @@ end
 
 function GetDucking()
     return ducking
+end
+
+function ApplyKnockback(dir, force_x, force_y)
+    is_knocked_back = true
+    knockback_speed_x = (force_x or 6) * dir
+    velocity_y = force_y or 10
+    grounded = false
+    grounded_platform = nil
+    is_climbing_rope = false
+    climbing_rope = nil
 end
 
 local function UpdateRopeMovement(player_x, player_y, fps_scale)
@@ -242,15 +261,26 @@ function OnUpdate()
     end
 
     if not is_climbing_rope then
-        -- Horizontal movement: move only this player model
-    if move_right and not move_left then
-        player_x = math.min(
-            player_x + 4 * fps_scale, 
-            Globals.current_map_object.sizeDeltaX - script.object.sizeDeltaX
-        )
-    elseif move_left and not move_right then
-        player_x = math.max(player_x - 4 * fps_scale, 0)
-    end
+        if is_knocked_back then
+            if not grounded then
+                player_x = player_x + (knockback_speed_x * fps_scale)
+                player_x = math.max(0, math.min(player_x, Globals.current_map_object.sizeDeltaX - script.object.sizeDeltaX))
+                knockback_speed_x = knockback_speed_x * (0.95 ^ fps_scale)
+            else
+                is_knocked_back = false
+                knockback_speed_x = 0
+            end
+        else
+            -- Horizontal movement: move only this player model
+            if move_right and not move_left then
+                player_x = math.min(
+                    player_x + 4 * fps_scale, 
+                    Globals.current_map_object.sizeDeltaX - script.object.sizeDeltaX
+                )
+            elseif move_left and not move_right then
+                player_x = math.max(player_x - 4 * fps_scale, 0)
+            end
+        end
 
     -- Check whether the player is still above their platform
     if grounded and grounded_platform ~= nil then
@@ -279,7 +309,7 @@ function OnUpdate()
     if not grounded then
         local previous_y = player_y
 
-        velocity_y = velocity_y + gravity * fps_scale
+        velocity_y = math.max(velocity_y + (gravity * fps_scale), max_fall_speed)
         local new_y = player_y + velocity_y * fps_scale
 
         grounded = false

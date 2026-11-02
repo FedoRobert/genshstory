@@ -19,14 +19,16 @@ Globals.fps = 0                       --: the fps of the player (updates every 1
 
 - FIXME: MOVEMENT BUG - if on platform edge - and walks off (instead of delayed jump) then position is being set wrongly.
 - TODO: custom button menu
-- TODO: Mob-getting-damage knockback
-- TODO: Mob-doing-damage knockback (SIGNAL DIRECTION not done, )
+
+
 
 
 -- FIXED:
-- fixed: Mob appear and disappear animation
-mob movement maximum on platform
-
+- fixed: Mob-getting-damage knockback (SIGNAL DIRECTION not done, )
+- fixed: knockback on rope
+- fixed: knockback end on getting rope not just grounded
+- added: Mob-doing-damage knockback
+- fixed: max gravity
 ]]
 
 

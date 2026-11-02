@@ -10,6 +10,7 @@ local fps_counter = 0
 
 local velocity_y = 0
 local gravity = -1
+local max_fall_speed = -18
 local jump_force = 15
 local grounded = true
 local grounded_platform = nil
@@ -28,6 +29,10 @@ local rope_climb_speed = 4
 local rope_grab_distance = 15
 local rope_up = false
 local rope_down = false
+
+local is_knocked_back = false
+local knockback_speed_x = 0
+local invincible = false
 
 --[[
     TODO:
@@ -249,6 +254,77 @@ function ResetMovement()
     jump = false
 end
 
+function ApplyKnockback(dir, force_x, force_y)
+    is_knocked_back = true
+    knockback_speed_x = (force_x or 6) * dir
+    velocity_y = force_y or 10
+    grounded = false
+    grounded_platform = nil
+    climbing_rope = nil
+
+    local sig = game.ServerSignal("player_knockback")
+    sig:AddInt(Globals.player_id)
+    sig:AddInt(dir)
+    sig:AddFloat(force_x or 6)
+    sig:AddFloat(force_y or 10)
+    sig:AddInt(Globals.current_map)
+    sig:SendSignal()
+
+    if climbing_rope then
+        climbing_rope = nil
+        rope_up = false
+        rope_down = false
+        SendUpdateSignalBoolean("climbing_rope", false)
+    end
+end
+
+function GetIsKnockedBack()
+    return is_knocked_back
+end
+
+
+function CheckMobCollisions(player_screen_x, player_screen_y, map_x, map_y)
+    if is_knocked_back or invincible or not Globals.mobs then
+        return
+    end
+
+    local p_left = player_screen_x - map_x
+    local p_right = p_left + Globals.player_width
+    local p_bottom = player_screen_y - map_y
+    local p_top = p_bottom + Globals.player_height
+
+    for id, mob in pairs(Globals.mobs) do
+        if mob ~= nil then
+            local m_x, m_y = mob:GetAnchoredPosition()
+            local m_w, m_h = mob:GetSizeDelta()
+            local m_left = m_x
+            local m_right = m_x + m_w
+            local m_bottom = m_y
+            local m_top = m_y + m_h
+
+            local overlaps = p_left < m_right and p_right > m_left and p_bottom < m_top and p_top > m_bottom
+            if overlaps then
+                local mob_script = mob:GetScript(1073741840)
+                local mob_dir = mob_script and mob_script.GetDirection and mob_script:GetDirection() or 0
+                
+                local knockback_dir
+                if mob_dir ~= 0 then
+                    knockback_dir = mob_dir
+                else
+                    knockback_dir = Globals.direction
+                end
+
+                local tween = game.Tween(script.object, {}, 2)
+                tween:SetOnComplete(function() invincible = false end)
+                invincible = true
+                tween:Play()
+                ApplyKnockback(knockback_dir)
+                break
+            end
+        end
+    end
+end
+
 
 function StartFPSTimer()
     local fps_tween = game.Tween(script.object, {}, 1)
@@ -259,6 +335,8 @@ function StartFPSTimer()
     end)
     fps_tween:Play()
 end
+
+
 
 function OnEnable()
 
@@ -398,7 +476,7 @@ function OnUpdate()
     end
 
     local fps_scale = 60 / math.max(Globals.fps or 60, 1)
-
+    
     if frame_counter >= math.max(1, math.floor((Globals.fps or 60) / 10)) then
         frame_counter = 0
         SendPeriodicMovementSignal()
@@ -406,6 +484,8 @@ function OnUpdate()
 
     local x, y = map:GetAnchoredPosition()
     local player_x, player_y = script.object:GetAnchoredPosition()
+
+    CheckMobCollisions(player_x, player_y, x, y)
 
     -- AUTO-GRAB ROPE WHILE HOLDING UP
     if rope_up and not climbing_rope and Globals.can_move then
@@ -418,6 +498,8 @@ function OnUpdate()
             grounded = false
             grounded_platform = nil
             velocity_y = 0
+            is_knocked_back = false
+            knockback_speed_x = 0
 
             -- Align player to the rope.
             local player_local_y = player_y - y + (Globals.player_height / 2)
@@ -558,7 +640,7 @@ function OnUpdate()
         -- Gravity:
         if not grounded then
             local previous_y = player_y
-            velocity_y = velocity_y + (gravity * fps_scale)
+            velocity_y = math.max(velocity_y + (gravity * fps_scale), max_fall_speed)
             local new_y = player_y + (velocity_y * fps_scale)
             grounded = false
 
@@ -669,72 +751,89 @@ function OnUpdate()
     local dead_zone_left = Globals.world_size_x * 0.43 - (Globals.player_width / 2)
     local dead_zone_right = Globals.world_size_x * 0.57 - (Globals.player_width / 2)
 
-    if not climbing_rope then
-        -- MOVE RIGHT --------------------------------------
-        if move_right and not move_left then
+        if not climbing_rope then
+        if is_knocked_back then
+            if not grounded then
+                local move_delta_x = knockback_speed_x * fps_scale
+                local map_min_x = Globals.world_size_x - size_x
 
-            Globals.direction = 1
-            local map_min_x = Globals.world_size_x - size_x
-            local can_move_map = x > map_min_x
-
-            if player_x < dead_zone_right then
-                -- Outside dead zone: move player toward its center/boundary.
-                player_x = math.min(player_x + 4 * fps_scale, dead_zone_right)
-                camera_velocity_x = 0
-
-            elseif can_move_map then
-                -- In dead zone and map can scroll: move map.
-                camera_velocity_x = math.min(
-                    camera_velocity_x + (camera_acceleration * fps_scale), 
-                    camera_max_speed
-                )
-                if player_x > dead_zone_right + 0.001 then
-                    x = math.max(x - (2.5*(camera_velocity_x/2) * fps_scale), map_min_x)
-                    player_x = player_x - ((camera_velocity_x/2) * fps_scale)
-                else
-                    x = math.max(x - (camera_velocity_x * fps_scale), map_min_x)
+                -- Move player or scroll map depending on camera deadzones
+                if knockback_speed_x > 0 then
+                    if player_x < dead_zone_right or x <= map_min_x then
+                        player_x = math.min(player_x + move_delta_x, Globals.world_size_x - Globals.player_width)
+                    else
+                        x = math.max(x - move_delta_x, map_min_x)
+                    end
+                elseif knockback_speed_x < 0 then
+                    if player_x > dead_zone_left or x >= 0 then
+                        player_x = math.max(player_x + move_delta_x, 0)
+                    else
+                        x = math.min(x - move_delta_x, 0)
+                    end
                 end
+
+                -- Decay momentum geometrically every frame
+                knockback_speed_x = knockback_speed_x * (0.95 ^ fps_scale)
             else
-                -- Map cannot scroll farther: move player.
-                camera_velocity_x = 0
-                player_x = math.min(
-                    player_x + 4 * fps_scale,
-                    Globals.world_size_x - Globals.player_width
-                )
+                -- Landed on platform or floor: knockback is complete
+                is_knocked_back = false
+                knockback_speed_x = 0
             end
-
-        -- MOVE LEFT ---------------------------------------
-        elseif move_left and not move_right then
-
-            Globals.direction = -1
-            local can_move_map = x < 0
-
-            if player_x > dead_zone_left then
-                -- Outside dead zone: move player toward its center/boundary.
-                player_x = math.max(player_x - 4 * fps_scale, dead_zone_left)
-                camera_velocity_x = 0
-
-            elseif can_move_map then
-                -- In dead zone and map can scroll: move map.
-                camera_velocity_x = math.min(
-                    camera_velocity_x + (camera_acceleration * fps_scale), 
-                    camera_max_speed
-                )
-                if player_x < dead_zone_left then
-                    x = math.min(x + (2.5*(camera_velocity_x/2) * fps_scale), 0)
-                    player_x = player_x + ((camera_velocity_x/2) * fps_scale)
-                else
-                    x = math.min(x + (camera_velocity_x * fps_scale), 0)
-                end
-                
-            else
-                -- Map cannot scroll farther: move player.
-                camera_velocity_x = 0
-                player_x = math.max(player_x - 4 * fps_scale, 0)
-            end
-
         else
-            camera_velocity_x = 0
+            -- MOVE RIGHT --------------------------------------
+            if move_right and not move_left then
+                Globals.direction = 1
+                local map_min_x = Globals.world_size_x - size_x
+                local can_move_map = x > map_min_x
+
+                if player_x < dead_zone_right then
+                    player_x = math.min(player_x + 4 * fps_scale, dead_zone_right)
+                    camera_velocity_x = 0
+                elseif can_move_map then
+                    camera_velocity_x = math.min(
+                        camera_velocity_x + (camera_acceleration * fps_scale), 
+                        camera_max_speed
+                    )
+                    if player_x > dead_zone_right + 0.001 then
+                        x = math.max(x - (2.5*(camera_velocity_x/2) * fps_scale), map_min_x)
+                        player_x = player_x - ((camera_velocity_x/2) * fps_scale)
+                    else
+                        x = math.max(x - (camera_velocity_x * fps_scale), map_min_x)
+                    end
+                else
+                    camera_velocity_x = 0
+                    player_x = math.min(
+                        player_x + 4 * fps_scale,
+                        Globals.world_size_x - Globals.player_width
+                    )
+                end
+
+            -- MOVE LEFT ---------------------------------------
+            elseif move_left and not move_right then
+                Globals.direction = -1
+                local can_move_map = x < 0
+
+                if player_x > dead_zone_left then
+                    player_x = math.max(player_x - 4 * fps_scale, dead_zone_left)
+                    camera_velocity_x = 0
+                elseif can_move_map then
+                    camera_velocity_x = math.min(
+                        camera_velocity_x + (camera_acceleration * fps_scale), 
+                        camera_max_speed
+                    )
+                    if player_x < dead_zone_left then
+                        x = math.min(x + (2.5*(camera_velocity_x/2) * fps_scale), 0)
+                        player_x = player_x + ((camera_velocity_x/2) * fps_scale)
+                    else
+                        x = math.min(x + (camera_velocity_x * fps_scale), 0)
+                    end
+                else
+                    camera_velocity_x = 0
+                    player_x = math.max(player_x - 4 * fps_scale, 0)
+                end
+            else
+                camera_velocity_x = 0
+            end
         end
     end
 
