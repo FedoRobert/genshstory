@@ -19,18 +19,13 @@ Globals.fps = 0                       --: the fps of the player (updates every 1
 
 - FIXME: MOVEMENT BUG - if on platform edge - and walks off (instead of delayed jump) then position is being set wrongly.
 - TODO: custom button menu
-- TODO: Mob appear animation
 - TODO: Mob-getting-damage knockback
-- TODO: Mob-doing-damage knockback
+- TODO: Mob-doing-damage knockback (SIGNAL DIRECTION not done, )
 
 
 -- FIXED:
-- fixed: DIRECTION detection is wrong? (on normal attack)
-- fixed: CANT ATTACK A MOB DURING FADE AWAY(DEATH)
-- fixed: if querymobs fails because of current_map not equal, resend to server and ask again.
-- fixed: MOB platform movement (be able to fall down)
-
-
+- fixed: Mob appear and disappear animation
+mob movement maximum on platform
 
 ]]
 

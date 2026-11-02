@@ -197,7 +197,6 @@ function CreatePlayer(sig, params)
             player_script:SetClimbingRopeRope(params[12])
             player_script:SetClimbingRope(params[11])
         end
-        print(params[15])
         player:GetChild("nickname").text = params[15]
 
         player:SetAsLastSibling()
@@ -223,6 +222,12 @@ function CreateMob(sig, params)
     local mob = game.InstantiateClientUIControl(params[2], Globals.current_map_object)
     mob:SetAnchoredPosition(params[3], params[4])
     mob:SetAsLastSibling()
+
+    local size_x, size_y = mob:GetSizeDelta()
+    mob:SetSizeDelta(1,1)
+    local tween = game.Tween(mob, {sizeDeltaX = size_x,sizeDeltaY = size_y}, 1.5)
+    tween:SetEase(Enum.EaseType.InBack):Play()
+
     Globals.mobs[params[1]] = mob
 end
 
@@ -299,7 +304,7 @@ function DamageNumbers(mob_id, damage)
 
     local ts = game.TweenSequence()
     for _, value in ipairs(damage_numbers:GetChildren()) do
-        value.text = tostring((math.floor(damage)))
+        value.text = tostring((math.ceil(damage)))
         local color = value.fontColor
         local tween = game.Tween(
             value,  
@@ -335,22 +340,56 @@ function HitMobs(sig, params)
     -- params[4]: source_player     params[5]: remaining_hp
     for index, value in ipairs(params[1]) do
         DamageNumbers(value, params[3][index])
+        local mob_control = Globals.mobs[value]
+        ApplyKnockbackTween(mob_control)
         if params[5][index] <= 0 then
             local color = Globals.mobs[value].imageColor
-            local mob_control = Globals.mobs[value]
-            local fade_out = game.Tween(
-                mob_control,
-                {imageColor = Color((color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF, 0)},
-                0.5
-            )
-            fade_out:SetOnComplete(function()
-                                    game.DestroyClientUIControl(mob_control)
-                                    end)
+            local fade_out = game.Tween(mob_control, {sizeDeltaX = 0, sizeDeltaY = 0}, 0.5)
+            fade_out:SetOnComplete(function() game.DestroyClientUIControl(mob_control) end)
+            fade_out:SetEase(Enum.EaseType.InBack)
             Globals.mobs[value] = nil
             fade_out:Play()
         end
     end
 
+end
+
+function ApplyKnockbackTween(mob_control)
+    if not mob_control then return end
+
+    local start_x = mob_control.anchoredPositionX
+    local start_y = mob_control.anchoredPositionY
+    local mob_width = mob_control.sizeDeltaX or 0
+    local mob_center_x = start_x + (mob_width / 2)
+    local platforms = Globals.current_map_globals and Globals.current_map_globals.Platforms or {}
+    local min_x = 0
+    local max_x = Globals.current_map_object.sizeDeltaX - mob_width
+
+    for _, platform in ipairs(platforms) do
+        local platform_top = platform.y + platform.height
+        if math.abs(start_y - platform_top) <= 1 and mob_center_x >= platform.x and mob_center_x <= platform.x + platform.width then
+            min_x = platform.x - (mob_width / 2)
+            max_x = platform.x + platform.width - (mob_width / 2)
+            break
+        end
+    end
+
+    local raw_target_x = start_x + (35 * Globals.direction)
+    local target_x = math.max(min_x, math.min(raw_target_x, max_x))
+    local target_y_peak = start_y + 15
+
+    local x_tween = game.Tween(mob_control, {anchoredPositionX = target_x}, 1)
+    x_tween:SetEase(Enum.EaseType.OutQuad)
+    local y_seq = game.TweenSequence()
+    local y_up = game.Tween(mob_control, {anchoredPositionY = target_y_peak}, 0.2)
+    y_up:SetEase(Enum.EaseType.OutQuad)
+    local y_down = game.Tween(mob_control, {anchoredPositionY = start_y}, 0.2)
+    y_down:SetEase(Enum.EaseType.InQuad)
+
+    y_seq:Append(y_up)
+    y_seq:Append(y_down)
+    x_tween:Play()
+    y_seq:Play()
 end
 
 function RemovePlayerFromMap(sig, params)
