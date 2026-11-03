@@ -1,7 +1,6 @@
 local Globals = require("Globals")
 local ItemDatabase = require("ItemDatabase")
 local inactive_title_color = Color(152,159,165,255)
-local active_title_color = Color(76,154,227,255)
 local active_tab
 local selected_item = nil
 local world_size_x = Globals.world_size_x
@@ -22,13 +21,15 @@ function InitInventory(category, size)
     cursor_event:AddCursorEventListener(
         Enum.CursorEventType.CursorClick,
         function(eventData)
+            Globals.audio("page")
+            local active_color = active_tab.imageColor
             active_tab.imageColor = inactive_title_color
             script.object:GetChild("inventory_" .. active_tab.name:match("^title_(.+)$")):SetVisible(false)
             CancelSelection()
 
             active_tab = script.object:GetChild("title_" .. cursor_event.name)
 
-            active_tab.imageColor = active_title_color
+            active_tab.imageColor = active_color
             script.object:GetChild("inventory_" .. active_tab.name:match("^title_(.+)$")):SetVisible(true)
         end
     )
@@ -257,6 +258,22 @@ function CalculateVisibility(category, amount)
     return true
 end
 
+function OpenCloseWindow()
+    if script.object.visible then
+        CancelSelection()
+        script.object:SetVisible(false)
+        Globals.audio("ui_window")
+    else
+        script.object:SetAsLastSibling()
+        script.object:SetVisible(true)
+        Globals.audio("ui_window")
+    end
+end
+
+function DragWindow(eventData)
+    CancelSelection()
+end
+
 function OnInit()
 
     active_tab = script.object:GetChild("title_equip")
@@ -264,54 +281,28 @@ function OnInit()
     script.object:AddKeyEventListener(
         Enum.KeyEventType.KeyboardCraftspersonKey16Down,
         function()
-            if script.object.visible then
-                CancelSelection()
-                script.object:SetVisible(false)
-            else
-                script.object:SetAsLastSibling()
-                script.object:SetVisible(true)
-            end
+            OpenCloseWindow()
             return true
         end
     )
 
-    script.object:GetChild("cursor_header"):AddCursorEventListener(
-        Enum.CursorEventType.CursorDrag,
-        function(eventData)
-            if not eventData.dragging then
-                return
-            end
-
-            local dx, dy = eventData:GetUIPosDelta()
-            local x, y = script.object:GetAnchoredPosition()
-            script.object:SetAnchoredPosition(x + dx, y + dy)
-        end
-    )
-
-    script.object:GetChild("cursor_close_inventory"):AddCursorEventListener(
+    --[[script.object:GetChild("cursor_background"):AddCursorEventListener(
         Enum.CursorEventType.CursorClick,
         function(eventData)
-            script.object:SetVisible(false)
+            if selected_item == nil then return end
+
+            local source = inventories[selected_item.category][selected_item.index]
+
+            source.item = nil
+            source.image:SetVisible(false)
+            source.quantity_image.text = ""
+            source.image.parent = source.control
+            source.image:SetAsLastSibling()
+            source.image:SetAnchoredPosition(selected_item.original_x, selected_item.original_y)
+            selected_item = nil
+            script:EnableUpdate(false)
         end
-    )
-
-    script.object:GetChild("cursor_background"):AddCursorEventListener(
-    Enum.CursorEventType.CursorClick,
-    function(eventData)
-        if selected_item == nil then return end
-
-        local source = inventories[selected_item.category][selected_item.index]
-
-        source.item = nil
-        source.image:SetVisible(false)
-        source.quantity_image.text = ""
-        source.image.parent = source.control
-        source.image:SetAsLastSibling()
-        source.image:SetAnchoredPosition(selected_item.original_x, selected_item.original_y)
-        selected_item = nil
-        script:EnableUpdate(false)
-    end
-)
+    )   ]]
 
     InitInventory("equip", inventory_size)
     InitInventory("use", inventory_size)

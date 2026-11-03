@@ -28,14 +28,6 @@ function OnEnable()
             return true
         end
     )
-
-    script.object:AddKeyEventListener(
-        Enum.KeyEventType.KeyboardMoveLeftKeyUp,
-        function()
-            Globals.player_script:ApplyKnockback(-Globals.direction)
-            return true
-        end
-    )
 end
 
 function GetSkillTargets(skill_hitbox_width, skill_hitbox_height, num_of_targets)

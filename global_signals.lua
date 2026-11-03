@@ -38,7 +38,13 @@ function MoveMap(sig, params)
         local signal = game.ServerSignal("player_left_map")
         signal:AddInt(Globals.player_id)
         signal:AddInt(Globals.current_map)
-        signal:AddInt(#Globals.players)
+
+        local players_remaining = 0
+        for _ in pairs(Globals.players) do
+            players_remaining = players_remaining + 1
+        end
+
+        signal:AddInt(players_remaining)
         signal:SendSignal()
 
         Globals.players = {}
@@ -245,7 +251,7 @@ function CreateMobsFromQuery(sig, params)
     local y_pos = params[3]
     if ids then
         for i = 1, #ids do
-            CreateMob(sig, { ids[index], templates[index], x_pos[index], y_pos[index]})
+            CreateMob(sig, {ids[i], templates[i], x_pos[i], y_pos[i]})
         end
     end
     
@@ -254,7 +260,7 @@ end
 function UpdateMobMovement(sig, params)
     if Globals.mobs[params[1]] == nil then
         local signal = game.ServerSignal("moved_to_map_x")
-        signal:AddInt(params[3])
+        signal:AddInt(Globals.player_id)
         signal:AddInt(0)
         signal:AddString("map" .. params[2])
         signal:AddInt(params[2])

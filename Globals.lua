@@ -14,18 +14,33 @@ Globals.player_height = 140
 Globals.can_move = true
 Globals.direction = 1                 --: The direction the player is facing (1-RIGHT) (-1-LEFT)
 Globals.fps = 0                       --: the fps of the player (updates every 1 second in CharacterMovement)
+Globals.sounds = {
+    ui_window = 50899,
+    page = 50957
+}
 
+function Globals.audio(name)
+    local sound_id = Globals.sounds[name]
+    if sound_id then
+        game.PlayAudio2D(sound_id)
+    end
+end
 --[[
 
 - FIXME: MOVEMENT BUG - if on platform edge - and walks off (instead of delayed jump) then position is being set wrongly.
 - TODO: custom button menu
 - TODO: Equipment tab
 - TODO: fall damage (knockback for now)
+- TODO: open inventory/equipment sounds
 
 
 
 -- FIXED:
+- revamped inventory UI
+- added ui_window and page sounds
 
+-- TESTING:
+- fixed querymobs issue and movedMap
 ]]
 
 
