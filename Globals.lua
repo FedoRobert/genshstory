@@ -9,8 +9,8 @@ local Globals = {}
 -- Globals.player                       : ClientUIControl of Character
 -- Globals.player_id                    : Player_id custom variable / Player ID of player entity of self
 -- Globals.player_script                : script of player UI model
-Globals.player_width = 130
-Globals.player_height = 160
+Globals.player_width = 80
+Globals.player_height = 140
 Globals.can_move = true
 Globals.direction = 1                 --: The direction the player is facing (1-RIGHT) (-1-LEFT)
 Globals.fps = 0                       --: the fps of the player (updates every 1 second in CharacterMovement)
@@ -19,16 +19,13 @@ Globals.fps = 0                       --: the fps of the player (updates every 1
 
 - FIXME: MOVEMENT BUG - if on platform edge - and walks off (instead of delayed jump) then position is being set wrongly.
 - TODO: custom button menu
-
+- TODO: Equipment tab
+- TODO: fall damage (knockback for now)
 
 
 
 -- FIXED:
-- fixed: Mob-getting-damage knockback (SIGNAL DIRECTION not done, )
-- fixed: knockback on rope
-- fixed: knockback end on getting rope not just grounded
-- added: Mob-doing-damage knockback
-- fixed: max gravity
+
 ]]
 
 
