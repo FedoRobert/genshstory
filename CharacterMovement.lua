@@ -175,11 +175,14 @@ end
 
 
 function ChangeMovement(move_where, move_boolean)
-    if move_where == 0 then
+    if move_where == 0 and grounded then
         move_right = move_boolean
-    elseif move_where == 1 then
+        return true
+    elseif move_where == 1 and grounded then
         move_left = move_boolean
+        return true
     end
+    return false
 end
 
 function SetGrounded(bool)
@@ -344,8 +347,9 @@ function OnEnable()
         Enum.KeyEventType.KeyboardCraftspersonKey39Down,
         function()
             if Globals.can_move then
-                ChangeMovement(0, true)
-                SendUpdateSignalBoolean("move_right", true)
+                if ChangeMovement(0, true) then
+                    SendUpdateSignalBoolean("move_right", true)
+                end
             end
             
             return true
@@ -356,8 +360,9 @@ function OnEnable()
         Enum.KeyEventType.KeyboardCraftspersonKey39Up,
         function()
             if Globals.can_move then
-                ChangeMovement(0, false)
-                SendUpdateSignalBoolean("move_right", false)
+                if ChangeMovement(0, false) then
+                    SendUpdateSignalBoolean("move_right", false)
+                end
             end
             return true
         end
@@ -367,8 +372,9 @@ function OnEnable()
         Enum.KeyEventType.KeyboardCraftspersonKey38Down,
         function()
             if Globals.can_move then
-                ChangeMovement(1, true)
-                SendUpdateSignalBoolean("move_left", true)
+                if ChangeMovement(1, true) then
+                    SendUpdateSignalBoolean("move_left", true)
+                end
             end
             return true
         end
@@ -378,8 +384,9 @@ function OnEnable()
         Enum.KeyEventType.KeyboardCraftspersonKey38Up,
         function()
             if Globals.can_move then
-                ChangeMovement(1, false)
-                SendUpdateSignalBoolean("move_left", false)
+                if ChangeMovement(1, false) then
+                    SendUpdateSignalBoolean("move_left", false)
+                end
             end
             return true
         end

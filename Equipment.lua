@@ -2,7 +2,9 @@ local Globals = require("Globals")
 
 function InitEquipment()
     local grid = script.object:GetChild("grid")
-    grid:RefreshItems(35, function(control, index) end)
+    if grid then
+        grid:RefreshItems(35, function(control, index) end)
+    end
 end
 
 function OpenCloseWindow()

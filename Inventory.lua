@@ -18,61 +18,72 @@ local inventory_size = 40
 function InitInventory(category, size)
 
     local cursor_event = script.object:GetChild(category)
-    cursor_event:AddCursorEventListener(
+    if cursor_event then
+        cursor_event:AddCursorEventListener(
         Enum.CursorEventType.CursorClick,
         function(eventData)
-            Globals.audio("page")
-            local active_color = active_tab.imageColor
-            active_tab.imageColor = inactive_title_color
-            script.object:GetChild("inventory_" .. active_tab.name:match("^title_(.+)$")):SetVisible(false)
-            CancelSelection()
+            if active_tab then
+                Globals.audio("page")
+                local active_color = active_tab.imageColor
+                active_tab.imageColor = inactive_title_color
+                script.object:GetChild("inventory_" .. active_tab.name:match("^title_(.+)$")):SetVisible(false)
 
-            active_tab = script.object:GetChild("title_" .. cursor_event.name)
-
-            active_tab.imageColor = active_color
-            script.object:GetChild("inventory_" .. active_tab.name:match("^title_(.+)$")):SetVisible(true)
+                active_tab = script.object:GetChild("title_" .. cursor_event.name)
+                if active_tab then
+                    active_tab.imageColor = active_color
+                    script.object:GetChild("inventory_" .. active_tab.name:match("^title_(.+)$")):SetVisible(true)
+                end
+            end
         end
-    )
+        )
+    end
+    
 
     local grid = script.object:GetChild("inventory_" .. category)
     inventories[category] = {}
-    grid:RefreshItems(size, function(control, index)
-        local slot_index = index + 1
-        inventories[category][slot_index] = {
-            control = control,
-            image = control:GetChild("item_image"),
-            quantity_image = control:GetChild("quantity_text"),
-            item = nil
-        }
+    if grid then
+        grid:RefreshItems(size, function(control, index)
+            local slot_index = index + 1
+            inventories[category][slot_index] = {
+                control = control,
+                image = control:GetChild("item_image"),
+                quantity_image = control:GetChild("quantity_text"),
+                item = nil
+            }
 
-        local last_click_time = 0
-        local double_click_interval = 0.3
+            local last_click_time = 0
+            local double_click_interval = 0.3
 
-        control:GetChild("cursor_event"):AddCursorEventListener(
-            Enum.CursorEventType.CursorClick,
-            function(eventData)
-                local current_time = os.clock()
+            control:GetChild("cursor_event"):AddCursorEventListener(
+                Enum.CursorEventType.CursorClick,
+                function(eventData)
+                    local current_time = os.clock()
 
-                if current_time - last_click_time <= double_click_interval then
-                    last_click_time = 0
-                    local slot = inventories[category][slot_index]
+                    if current_time - last_click_time <= double_click_interval then
+                        last_click_time = 0
+                        local slot = inventories[category][slot_index]
 
-                    if slot.item ~= nil then
-                        --DeleteItemFromSlot(category, slot.control)
+                        if slot.item ~= nil then
+                            --DeleteItemFromSlot(category, slot.control)
+                        end
+
+                    else
+                        last_click_time = current_time
+                        PlaceItem(category, control)
                     end
-
-                else
-                    last_click_time = current_time
-                    PlaceItem(category, control)
                 end
-            end
-        )
-    end)
+            )
+        end)
+    end
+    
 end
 
 function SelectItem(category, control)
     local grid = script.object:GetChild("inventory_" .. category)
-    local index = grid:GetItemIndex(control) + 1
+    local index
+    if grid then
+        index = grid:GetItemIndex(control) + 1
+    end
     local slot = inventories[category][index]
 
     if slot == nil or slot.item == nil then return end
@@ -100,7 +111,10 @@ function PlaceItem(category, control)
     end
 
     local grid = script.object:GetChild("inventory_" .. category)
-    local index = grid:GetItemIndex(control) + 1
+    local index
+    if grid then
+        index = grid:GetItemIndex(control) + 1
+    end
     local target = inventories[category][index]
 
     -- Clicking the original slot
@@ -230,7 +244,10 @@ end
 
 function DeleteItemFromSlot(category, control)
     local grid = script.object:GetChild("inventory_" .. category)
-    local index = grid:GetItemIndex(control)
+    local index
+    if grid then
+        index = grid:GetItemIndex(control)
+    end
     if index == nil then return end
     local slot = inventories[category][index + 1]
     if slot == nil or slot.item == nil then return end

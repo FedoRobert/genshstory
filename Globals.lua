@@ -31,16 +31,11 @@ end
 - TODO: custom button menu
 - TODO: Equipment tab
 - TODO: fall damage (knockback for now)
-- TODO: open inventory/equipment sounds
-
+- TODO: Disable movement in air
 
 
 -- FIXED:
-- revamped inventory UI
-- added ui_window and page sounds
 
--- TESTING:
-- fixed querymobs issue and movedMap
 ]]
 
 
