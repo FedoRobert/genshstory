@@ -31,7 +31,7 @@ end
 - TODO: custom button menu
 - TODO: Equipment tab
 - TODO: fall damage (knockback for now)
-- TODO: Disable movement in air
+
 
 
 -- FIXED:
