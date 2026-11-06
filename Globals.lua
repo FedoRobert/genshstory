@@ -31,6 +31,14 @@ end
 - TODO: custom button menu
 - TODO: Equipment tab
 - TODO: fall damage (knockback for now)
+- TODO: Equip sub category fit fot equipment inventory
+- TODO: Plan pixdata for character models / equipment / items
+- TODO: Classes?
+- TODO: Skills?
+- TODO: Skills tab + jobs tabs
+- TODO: Settings (which could be added?)
+- TODO: controller or PC only?
+- TODO: Quests System
 
 
 
