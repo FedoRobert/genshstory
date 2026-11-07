@@ -175,10 +175,10 @@ end
 
 
 function ChangeMovement(move_where, move_boolean)
-    if move_where == 0 and grounded then
+    if move_where == 0 --[[and grounded]] then
         move_right = move_boolean
         return true
-    elseif move_where == 1 and grounded then
+    elseif move_where == 1 --[[and grounded]] then
         move_left = move_boolean
         return true
     end

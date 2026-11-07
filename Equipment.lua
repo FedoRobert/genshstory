@@ -1,10 +1,27 @@
 local Globals = require("Globals")
+local equipments = {}
 
 function InitEquipment()
-    local grid = script.object:GetChild("grid")
-    if grid then
-        grid:RefreshItems(35, function(control, index) end)
-    end
+    equipments["hat"] = script.object:GetChild("equipment_hat"):GetChild("item_image")
+    equipments["top"] = script.object:GetChild("equipment_top"):GetChild("item_image")
+    equipments["weapon"] = script.object:GetChild("equipment_weapon"):GetChild("item_image")
+end
+
+function EquipItem(category, image, old_x, old_y)
+    local target = equipments[category]
+    if target == nil then return end
+    local x, y = target:GetAnchoredPosition()
+    local image_parent = image.parent
+
+    image.parent = target.parent
+    image:SetAnchoredPosition(x, y)
+    image:SetAsLastSibling()
+
+    target.parent = image_parent
+    target:SetAnchoredPosition(old_x, old_y)
+    equipments[category] = image
+
+    return target
 end
 
 function OpenCloseWindow()
@@ -27,6 +44,8 @@ function OnInit()
             return true
         end
     )
+
+    Globals.equipment_script = script
 
     --[[script.object:GetChild("cursor_background"):AddCursorEventListener(
         Enum.CursorEventType.CursorClick,

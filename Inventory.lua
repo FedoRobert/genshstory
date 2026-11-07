@@ -15,6 +15,11 @@ local inventories = {
 }
 local inventory_size = 40
 
+function EquipItem(category, image, x, y)
+    return Globals.equipment_script:EquipItem(category, image, x, y)
+
+end
+
 function InitInventory(category, size)
 
     local cursor_event = script.object:GetChild(category)
@@ -62,9 +67,30 @@ function InitInventory(category, size)
                     if current_time - last_click_time <= double_click_interval then
                         last_click_time = 0
                         local slot = inventories[category][slot_index]
-
                         if slot.item ~= nil then
-                            --DeleteItemFromSlot(category, slot.control)
+                            local item_data = ItemDatabase[slot.item]
+                            if item_data and item_data.sub_category then
+
+                                local x, y = slot.image:GetAnchoredPosition()
+                                if selected_item ~= nil then
+                                    x = selected_item.original_x
+                                    y = selected_item.original_y
+                                    slot.quantity_image.parent = slot.control
+                                    slot.image.parent = slot.control
+                                    selected_item = nil
+                                    script:EnableUpdate(false)
+                                end
+
+                                local swapped = EquipItem(item_data.sub_category, slot.image, x, y)
+
+                                if swapped then
+                                   slot.image = swapped
+                                end
+
+                                slot.item = nil
+                                slot.quantity_image.text = ""
+                                slot.quantity_image:SetVisible(false)
+                            end
                         end
 
                     else
@@ -238,7 +264,7 @@ function AddItem(item_id, amount)
     end
 
     
-    -- FIXME:
+    -- FIXME: if no slots left, check BEFORE starting giving PORTIONS of it.
     return false
 end
 
