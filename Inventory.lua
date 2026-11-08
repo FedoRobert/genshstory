@@ -15,8 +15,8 @@ local inventories = {
 }
 local inventory_size = 40
 
-function EquipItem(category, image, x, y)
-    return Globals.equipment_script:EquipItem(category, image, x, y)
+function EquipItem(category, image, x, y, item_id)
+    return Globals.equipment_script:EquipItem(category, image, x, y, item_id)
 
 end
 
@@ -81,7 +81,7 @@ function InitInventory(category, size)
                                     script:EnableUpdate(false)
                                 end
 
-                                local swapped = EquipItem(item_data.sub_category, slot.image, x, y)
+                                local swapped = EquipItem(item_data.sub_category, slot.image, x, y, slot.item)
 
                                 if swapped then
                                    slot.image = swapped
@@ -346,6 +346,8 @@ function OnInit()
             script:EnableUpdate(false)
         end
     )   ]]
+
+    Globals.inventory_script = script
 
     InitInventory("equip", inventory_size)
     InitInventory("use", inventory_size)
