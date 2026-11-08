@@ -321,6 +321,7 @@ function CheckMobCollisions(player_screen_x, player_screen_y, map_x, map_y)
                 tween:SetOnComplete(function() invincible = false end)
                 invincible = true
                 tween:Play()
+                Globals.global_signals:DamageNumbersPlayer(Globals.player_id, 1)
                 ApplyKnockback(knockback_dir)
                 break
             end

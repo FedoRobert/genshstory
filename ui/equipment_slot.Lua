@@ -7,14 +7,20 @@ function OnInit()
     script.object:AddCursorEventListener(
         Enum.CursorEventType.CursorClick,
         function(eventData)
-            local current_time = os.clock()
+            local category = script.object.parent.name:match("^equipment_(.+)$")
+            if not category then return end
 
+            if Globals.inventory_script and Globals.inventory_script.EquipDraggedItem then
+                if Globals.inventory_script:EquipDraggedItem(category) then
+                    last_click_time = 0
+                    return
+                end
+            end
+
+            local current_time = os.clock()
             if current_time - last_click_time <= double_click_interval then
                 last_click_time = 0
-
-                local category = script.object.parent.name:match("^equipment_(.+)$")
-
-                if category and Globals.equipment_script then
+                if Globals.equipment_script then
                     Globals.equipment_script:UnequipItem(category)
                 end
             else

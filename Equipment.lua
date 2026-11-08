@@ -16,14 +16,17 @@ function EquipItem(category, image, old_x, old_y, item_id)
 
     image.parent = target.parent
     image:SetAnchoredPosition(x, y)
+    image:SetVisible(true)
     image:SetAsLastSibling()
 
     target.parent = image_parent
     target:SetAnchoredPosition(old_x, old_y)
     equipments[category] = image
+
+    local old_item_id = equipped_items[category]
     equipped_items[category] = item_id
 
-    return target
+    return target, old_item_id
 end
 
 function UnequipItem(category)

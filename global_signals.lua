@@ -301,7 +301,7 @@ function QueryMobs(sig, params)
 end
 
 function DamageNumbers(mob_id, damage)
-    local tween_timer = 0.5
+    local tween_timer = 0.2
     local mob_ui = Globals.mobs[mob_id]
     local damage_numbers = game.InstantiateClientUIControl(1073742780, Globals.current_map_object)
     damage_numbers:SetAsLastSibling()
@@ -330,6 +330,39 @@ function DamageNumbers(mob_id, damage)
                 {fontColor = Color((color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF, 0)},
                 0.2
             )
+            ts:Insert(0, tween)
+        end
+        ts:SetOnComplete(function()
+            game.DestroyClientUIControl(damage_numbers)
+        end)
+        ts:Play()
+    end)
+    ts:Play()
+    
+end
+
+function DamageNumbersPlayer(player_id, damage)
+    local tween_timer = 0.2
+    local ui = Globals.player
+    local damage_numbers = game.InstantiateClientUIControl(1073744606, Globals.current_map_object)
+    damage_numbers:SetAsLastSibling()
+    damage_numbers.anchoredPositionX = ui.anchoredPositionX - Globals.current_map_object.anchoredPositionX + (ui.sizeDeltaX/2)
+    damage_numbers.anchoredPositionY = ui.anchoredPositionY - Globals.current_map_object.anchoredPositionY+ ui.sizeDeltaY - 40
+
+    local ts = game.TweenSequence()
+    for _, value in ipairs(damage_numbers:GetChildren()) do
+        value.text = tostring((math.ceil(damage)))
+        local color = value.fontColor
+        local tween = game.Tween(value,  {fontColor = Color((color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF, 255)}, tween_timer)
+        ts:Insert(0, tween)
+    end
+    local target_y = damage_numbers.anchoredPositionY + 10
+    ts:Insert(0, game.Tween(damage_numbers, {anchoredPositionY = target_y}, tween_timer))
+    ts:SetOnComplete(function()
+        local ts = game.TweenSequence()
+        for _, value in ipairs(damage_numbers:GetChildren()) do
+            local color = value.fontColor
+            local tween = game.Tween(value,  {fontColor = Color((color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF, 0)},0.2)
             ts:Insert(0, tween)
         end
         ts:SetOnComplete(function()
@@ -434,6 +467,7 @@ function OnInit()
     Globals.mobs = {}
     Globals.player_id = game.GetGlobalCustomVariableValue(Enum.CustomVariableEntityType.PlayerSelf, "player_id")
     Globals.player_name = game.GetGlobalCustomVariableValue(Enum.CustomVariableEntityType.PlayerSelf, "player_name")
+    Globals.global_signals = script
 
 
     ---@class moved_to_map_x

@@ -20,6 +20,54 @@ function EquipItem(category, image, x, y, item_id)
 
 end
 
+function GetSelectedItem()
+    return selected_item
+end
+
+function EquipDraggedItem(target_category)
+    if selected_item == nil then return false end
+
+    local slot = inventories[selected_item.category][selected_item.index]
+    if slot == nil or slot.item == nil then return false end
+
+    local item_data = ItemDatabase[slot.item]
+    if item_data == nil or item_data.sub_category == nil then return false end
+
+    if target_category ~= nil and item_data.sub_category ~= target_category then
+        return false
+    end
+
+    local x = selected_item.original_x
+    local y = selected_item.original_y
+
+    slot.quantity_image.parent = slot.control
+    slot.image.parent = slot.control
+    local moving_item_id = selected_item.item
+    local moving_image = slot.image
+
+    selected_item = nil
+    script:EnableUpdate(false)
+
+    local swapped_control, old_item_id = EquipItem(item_data.sub_category, moving_image, x, y, moving_item_id)
+    if swapped_control then
+        slot.image = swapped_control
+    end
+
+    if old_item_id ~= nil then
+        local old_data = ItemDatabase[old_item_id]
+        slot.item = old_item_id
+        slot.quantity_image.text = "1"
+        slot.quantity_image:SetVisible(CalculateVisibility(old_data.category, 1))
+        slot.image:SetVisible(true)
+    else
+        slot.item = nil
+        slot.quantity_image.text = ""
+        slot.quantity_image:SetVisible(false)
+    end
+
+    return true
+end
+
 function InitInventory(category, size)
 
     local cursor_event = script.object:GetChild(category)
@@ -28,12 +76,20 @@ function InitInventory(category, size)
         Enum.CursorEventType.CursorClick,
         function(eventData)
             if active_tab then
+                
+                local new_tab = script.object:GetChild("title_" .. cursor_event.name)
+
+                if new_tab == active_tab then
+                    return
+                end
+
                 Globals.audio("page")
                 local active_color = active_tab.imageColor
                 active_tab.imageColor = inactive_title_color
                 script.object:GetChild("inventory_" .. active_tab.name:match("^title_(.+)$")):SetVisible(false)
 
-                active_tab = script.object:GetChild("title_" .. cursor_event.name)
+                active_tab = new_tab
+
                 if active_tab then
                     active_tab.imageColor = active_color
                     script.object:GetChild("inventory_" .. active_tab.name:match("^title_(.+)$")):SetVisible(true)
@@ -66,33 +122,7 @@ function InitInventory(category, size)
 
                     if current_time - last_click_time <= double_click_interval then
                         last_click_time = 0
-                        local slot = inventories[category][slot_index]
-                        if slot.item ~= nil then
-                            local item_data = ItemDatabase[slot.item]
-                            if item_data and item_data.sub_category then
-
-                                local x, y = slot.image:GetAnchoredPosition()
-                                if selected_item ~= nil then
-                                    x = selected_item.original_x
-                                    y = selected_item.original_y
-                                    slot.quantity_image.parent = slot.control
-                                    slot.image.parent = slot.control
-                                    selected_item = nil
-                                    script:EnableUpdate(false)
-                                end
-
-                                local swapped = EquipItem(item_data.sub_category, slot.image, x, y, slot.item)
-
-                                if swapped then
-                                   slot.image = swapped
-                                end
-
-                                slot.item = nil
-                                slot.quantity_image.text = ""
-                                slot.quantity_image:SetVisible(false)
-                            end
-                        end
-
+                        EquipDraggedItem()
                     else
                         last_click_time = current_time
                         PlaceItem(category, control)
