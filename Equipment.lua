@@ -58,13 +58,13 @@ end
 
 function OnInit()
 
-    script.object:AddKeyEventListener(
+    --[[script.object:AddKeyEventListener(
         Enum.KeyEventType.KeyboardCharacterSkill1KeyDown,
         function()
             OpenCloseWindow()
             return true
         end
-    )
+    )]]
 
     Globals.equipment_script = script
 

@@ -29,9 +29,8 @@ end
 
 - FIXME: MOVEMENT BUG - if on platform edge - and walks off (instead of delayed jump) then position is being set wrongly.
 - TODO: custom button menu
-
+- TODO: remove setup inventory
 - TODO: fall damage (knockback for now)
-- TODO: Equip sub category fit fot equipment inventory
 - TODO: Plan pixdata for character models / equipment / items
 - TODO: Classes?
 - TODO: Skills?
@@ -43,9 +42,7 @@ end
 
 
 -- FIXED:
-- Equipment tab can now drag to equip from inventory
-- fixed inventory tabs only calculate to switch if different tab
-- added damage numbers to player upon knockback
+
 ]]
 
 

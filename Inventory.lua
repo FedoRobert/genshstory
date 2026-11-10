@@ -351,7 +351,7 @@ function OnInit()
 
     active_tab = script.object:GetChild("title_equip")
 
-    script.object:AddKeyEventListener(
+    --[[script.object:AddKeyEventListener(
         Enum.KeyEventType.KeyboardCraftspersonKey16Down,
         function()
             OpenCloseWindow()
