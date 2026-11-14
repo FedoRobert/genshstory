@@ -16,6 +16,8 @@ local grounded = true
 local grounded_platform = nil
 local ignored_platform = nil
 
+local y_traveled = 0
+
 local camera_velocity_x = 0
 local camera_acceleration = 0.5
 local camera_max_speed = 4

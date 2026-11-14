@@ -468,6 +468,7 @@ function OnInit()
     Globals.player_id = game.GetGlobalCustomVariableValue(Enum.CustomVariableEntityType.PlayerSelf, "player_id")
     Globals.player_name = game.GetGlobalCustomVariableValue(Enum.CustomVariableEntityType.PlayerSelf, "player_name")
     Globals.global_signals = script
+    Globals.global_ui = script.object
 
 
     ---@class moved_to_map_x
