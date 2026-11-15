@@ -1,8 +1,9 @@
-local assets_library = require("assets.lua")
+local assets_library = require("assets/assets")
+local Globals = require("Globals")
 
 local TEMPLATE = 1073744763;
 
-local image_generator = {};
+local generator = {};
 
 local imageAssets = {
 	[1] = 100002,
@@ -39,7 +40,7 @@ end
 --- @param progress (number, optional) Starting index in the base64 string (defaults to 1)
 --- @param chunkSize (number, optional) Maximum number of controls to create in one go (defaults to infinity)
 --- @return (number|nil) Returns continuation progress if applicable, or nil if complete
-function image_generator.unpackImageBase64(imageBase64, scale, parent, progress, chunkSize)
+function generator.unpackImageBase64(imageBase64, scale, parent, progress, chunkSize)
     imageBase64 = assets_library[imageBase64]
 	local count = chunkSize or math.huge;
 	local progress = progress or 1;
@@ -83,10 +84,10 @@ function image_generator.unpackImageBase64(imageBase64, scale, parent, progress,
 	return nil;
 end
 
-function OnInit()
+function OnEnable()
     print("Hello?")
-    Globals.image_generator = script
+    Globals.image_generator = generator
 end
 
 
-return image_generator;
+return generator;

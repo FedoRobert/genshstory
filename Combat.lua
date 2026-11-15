@@ -5,7 +5,7 @@ function OnEnable()
     script.object:AddKeyEventListener(
         Enum.KeyEventType.KeyboardMoveLeftKeyDown,
         function()
-            local img = Globals.image_generator:unpackImageBase64("tile1", 300, Globals.global_ui)
+            local img = Globals.image_generator.unpackImageBase64("tile1", 300, Globals.global_ui)
             img:SetAnchoredPosition(800,400)
             if canNormalAttack then
                 canNormalAttack = false
