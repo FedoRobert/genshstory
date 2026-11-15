@@ -1,5 +1,6 @@
 local Globals = require("Globals")
 
+
 function TeleportWithFade(sig, params)
 
     Globals.can_move = false

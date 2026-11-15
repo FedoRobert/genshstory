@@ -47,6 +47,7 @@ function Keybinds.Bind(key_enum, action)
 end
 
 function OnInit()
+    print("?")
     for key_enum in pairs(Keybinds.current) do
         script.object:AddKeyEventListener(
             key_enum,
