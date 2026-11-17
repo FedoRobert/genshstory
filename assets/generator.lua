@@ -85,7 +85,6 @@ function generator.unpackImageBase64(imageBase64, scale, parent, progress, chunk
 end
 
 function OnEnable()
-    print("Hello?")
     Globals.image_generator = generator
 end
 
