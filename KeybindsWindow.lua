@@ -3,25 +3,52 @@ local Keybinds = require("Keybinds")
 local world_size_x = Globals.world_size_x
 local world_size_y = Globals.world_size_y
 
+local KEY_POOL = "Key_Pool"
 local KEY_IMAGE = "Key-Image"
 local KEY_CURSOR = "key_cursor"
 local KEY_IMAGE_TEXT = "key_image_text"
+local KEY_TEXT = "key_text"
 local EMPTY_POOL = "Empty_Pool"
 local EMPTY_KEY = "Empty_Key"
 local empty_slots = {}
 local selected = nil
 
-function InitUI()
-    local pool = script.object:GetChild(EMPTY_POOL)
+function ActivateText(text_ui)
+    text_ui.fontColor = Color.FromRGB(222,25,25,255)
+end
+
+function DeactivateText(text_ui)
+    text_ui.fontColor = Color.FromRGB(134,134,134,255)
+end
+
+function OpenCloseWindow()
+    if script.object.visible then
+        CancelSelection()
+        script.object:SetVisible(false)
+        Globals.audio("ui_window")
+    else
+        script.object:SetAsLastSibling()
+        script.object:SetVisible(true)
+        Globals.audio("ui_window")
+    end
+end
+
+function OnInit()
+    local pool = script.object:GetChild(EMPTY_POOL):GetChildren()
     for _, value in ipairs(pool) do
         local kc = value:GetChild(KEY_CURSOR)
-
-        kc:AddCursorEventListener(Enum.CursorEventType.Click, function(eventData) Click(kc) end)
+        kc:AddCursorEventListener(Enum.CursorEventType.CursorClick, function(eventData) Click(kc) end)
 
         if kc:GetChild(KEY_IMAGE) == nil then
             table.insert(empty_slots, value)
         end
 
+    end
+
+    pool = script.object:GetChild(KEY_POOL):GetChildren()
+    for _, value in ipairs(pool) do
+        local kc = value:GetChild(KEY_CURSOR)
+        kc:AddCursorEventListener(Enum.CursorEventType.CursorClick, function(eventData) Click(kc) end)
     end
 end
 
@@ -45,23 +72,26 @@ function Click(key_cursor)
     else
         Move(key_cursor)
     end
+
+    script:EnableUpdate(false)
     
 end
 
 function Swap(key_cursor, key_cursor_key_image)
     if selected == nil then return end
 
-    if IsKey(selected.original_parent) then
-        Keybinds.Unbind(selected.original_parent.parent.name)
-    end
-
     if IsKey(key_cursor) then
-        Keybinds.Unbind(key_cursor.parent.name)
-        Keybinds.Bind(key_cursor.parent.name, Keybinds.actions[selected.image:GetChild(KEY_IMAGE_TEXT).text])
+        ActivateText(key_cursor.parent:GetChild(KEY_TEXT))
+        Keybinds.Bind(Keybinds.GetEnumFromString(key_cursor.parent.name), selected.image:GetChild(KEY_IMAGE_TEXT).text)
+    else
+        DeactivateText(key_cursor.parent:GetChild(KEY_TEXT))
     end
 
     if IsKey(selected.original_parent) then
-        Keybinds.Bind(selected.original_parent.parent.name, Keybinds.actions[key_cursor_key_image:GetChild(KEY_IMAGE_TEXT).text])
+        ActivateText(selected.original_parent.parent:GetChild(KEY_TEXT))
+        Keybinds.Bind(Keybinds.GetEnumFromString(selected.original_parent.parent.name), key_cursor_key_image:GetChild(KEY_IMAGE_TEXT).text)
+    else
+        DeactivateText(selected.original_parent.parent:GetChild(KEY_TEXT))
     end
 
     local x,y = key_cursor:GetAnchoredPosition()
@@ -79,11 +109,13 @@ function Move(key_cursor)
     if selected == nil then return end
 
     if IsKey(selected.original_parent) then
-        Keybinds.Unbind(selected.original_parent.parent.name)
+        DeactivateText(selected.original_parent.parent:GetChild(KEY_TEXT))
+        Keybinds.Unbind(Keybinds.GetEnumFromString(selected.original_parent.parent.name))
     end
 
     if IsKey(key_cursor) then
-        Keybinds.Bind(key_cursor.parent.name, Keybinds.actions[selected.image:GetChild(KEY_IMAGE_TEXT).text])
+        ActivateText(key_cursor.parent:GetChild(KEY_TEXT))
+        Keybinds.Bind(Keybinds.GetEnumFromString(key_cursor.parent.name), selected.image:GetChild(KEY_IMAGE_TEXT).text)
     end
 
     local x,y = key_cursor:GetAnchoredPosition()
@@ -95,10 +127,22 @@ function Move(key_cursor)
 end
 
 function IsKey(key_cursor)
-    if key_cursor.parent == EMPTY_KEY then
+    if key_cursor.parent.name == EMPTY_KEY then
         return false
     end
     return true
+end
+
+function CancelSelection()
+    if selected == nil then return end
+
+    local image = selected.image
+    local x,y = selected.original_parent:GetAnchoredPosition()
+    image.parent = selected.original_parent
+    selected = nil
+    image:SetAnchoredPosition(x,y)
+    script:EnableUpdate(false)
+
 end
 
 

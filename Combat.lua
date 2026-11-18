@@ -5,8 +5,8 @@ function OnEnable()
     script.object:AddKeyEventListener(
         Enum.KeyEventType.KeyboardMoveLeftKeyDown,
         function()
-            local img = Globals.image_generator.unpackImageBase64("sample", 1000, Globals.global_ui)
-            img:SetAnchoredPosition(800,400)
+            --local img = Globals.image_generator.unpackImageBase64("sample", 1000, Globals.global_ui)
+            --img:SetAnchoredPosition(800,400)
             if canNormalAttack then
                 canNormalAttack = false
                 local delay = game.Tween(script.object, {}, 1)

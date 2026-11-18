@@ -39,10 +39,9 @@ end
 - TODO: controller or PC only?
 - TODO: Quests System
 
-
+- FIXME: X on Keybinds doesnt work?
 
 -- FIXED:
-- Sandbox UI keybinds progress (MORE)
 
 ]]
 

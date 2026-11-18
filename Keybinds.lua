@@ -2,21 +2,11 @@ local Globals = require("Globals")
 
 local Keybinds = {}
 
--- All supported keyboard keys that will listen for inputs
-Keybinds.KeyEnumMap = {
-    ["Key_I"] = Enum.KeyEventType.KeyboardCraftspersonKey16Down,
-    ["Key_E"] = Enum.KeyEventType.KeyboardCharacterSkill1KeyDown,
-    ["Key_J"] = Enum.KeyEventType.KeyboardCraftspersonKey19Down,
-    ["Key_Space"] = Enum.KeyEventType.KeyboardJumpKeyDown,
-}
-
--- Current active bindings: key_enum -> action_id or skill_id
 Keybinds.current = {
     [Enum.KeyEventType.KeyboardCraftspersonKey16Down] = "inventory",  -- 'I'
     [Enum.KeyEventType.KeyboardCharacterSkill1KeyDown] = "equipment", -- 'E'
 }
 
--- Registry of UI window actions
 Keybinds.actions = {
     ["inventory"] = function()
         if Globals.inventory_script then
@@ -35,7 +25,16 @@ Keybinds.actions = {
     end,
 }
 
--- 1. Execute whatever is bound to a pressed key
+function Keybinds.GetEnumFromString(path)
+    local current = _G
+    for part in path:gmatch("[^%.]+") do
+        if type(current) ~= "table" then return nil end
+        current = current[part]
+    end
+    return current
+end
+
+
 function Keybinds.Trigger(key_enum)
     local bound = Keybinds.current[key_enum]
     if bound == nil then return false end
@@ -55,7 +54,7 @@ function Keybinds.Trigger(key_enum)
     return false
 end
 
--- 2. Bind an action or skill to a key
+
 function Keybinds.Bind(key_enum, action)
     if action == nil then
         Keybinds.Unbind(key_enum)
@@ -70,39 +69,16 @@ function Keybinds.Bind(key_enum, action)
     end
 
     Keybinds.current[key_enum] = action
+    Globals.global_ui:RemoveKeyEventListeners(key_enum)
+    Globals.global_ui:AddKeyEventListener(key_enum, function() return Keybinds.Trigger(key_enum) end)
 end
 
--- 3. Unbind a key
 function Keybinds.Unbind(key_enum)
-    print(key_enum)
     Keybinds.current[key_enum] = nil
 end
 
--- 4. Register event listeners for all supported keys on startup
 function OnInit()
-    local registered = {}
-
-    local function register_key(key_enum)
-        if key_enum ~= nil and not registered[key_enum] then
-            registered[key_enum] = true
-            script.object:AddKeyEventListener(
-                key_enum,
-                function()
-                    return Keybinds.Trigger(key_enum)
-                end
-            )
-        end
-    end
-
-    -- Register all mapped keys in KeyEnumMap
-    for _, key_enum in pairs(Keybinds.KeyEnumMap) do
-        register_key(key_enum)
-    end
-
-    -- Also register anything in Keybinds.current just in case
-    for key_enum in pairs(Keybinds.current) do
-        register_key(key_enum)
-    end
+    
 end
 
 return Keybinds
