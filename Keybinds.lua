@@ -57,8 +57,6 @@ end
 
 -- 2. Bind an action or skill to a key
 function Keybinds.Bind(key_enum, action)
-    print(key_enum)
-    print(action)
     if action == nil then
         Keybinds.Unbind(key_enum)
         return
