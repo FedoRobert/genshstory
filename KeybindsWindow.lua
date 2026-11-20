@@ -6,7 +6,6 @@ local world_size_y = Globals.world_size_y
 local KEY_POOL = "Key_Pool"
 local KEY_IMAGE = "Key-Image"
 local KEY_CURSOR = "key_cursor"
-local KEY_IMAGE_TEXT = "key_image_text"
 local KEY_TEXT = "key_text"
 local EMPTY_POOL = "Empty_Pool"
 local EMPTY_KEY = "Empty_Key"
@@ -32,22 +31,41 @@ function OpenCloseWindow()
     end
 end
 
+function CreateKeyImage(parent, action_int)
+    local img = game.InstantiateClientUIControl(FIXME:, parent)
+    img:SetAnchoredPosition(parent.anchoredPositionX, parent.anchoredPositionY)
+    local img_children = img:GetChildren()
+    local text = img_children[#img_children]
+    text.name = tostring(action_int)
+    text.text = Keybinds.actions_ints[action_int]
+end
+
 function OnInit()
+    -- TODO: IN THE FUTURE - INIT ON SIGNAL FROM SERVER (WHEN GETTING SAVE FILE) - THEN CAN DECIDE IF INITIATE DEFAULT OR BY SAVE FILE.
+    for key, value in pairs(Keybinds.binds_ints) do
+        Globals.global_ui:AddKeyEventListener(Keybinds.keys_ints[key], function() return Keybinds.Trigger(key) end)
+        local temp = script.object:GetChild(KEY_POOL):GetChild(tostring(key)):GetChild(KEY_CURSOR)
+        CreateKeyImage(temp, value)
+    end
+
+    local bindable = {}
+    for value in Keybinds.bindable do
+        if not Keybinds.IsBound(value) then
+            table.insert(bindable, value)
+        end
+    end
+
     local pool = script.object:GetChild(EMPTY_POOL):GetChildren()
     for _, value in ipairs(pool) do
         local kc = value:GetChild(KEY_CURSOR)
         kc:AddCursorEventListener(Enum.CursorEventType.CursorClick, function(eventData) Click(kc) end)
+        CreateKeyImage(kc, table.remove(bindable))
     end
 
     pool = script.object:GetChild(KEY_POOL):GetChildren()
     for _, value in ipairs(pool) do
         local kc = value:GetChild(KEY_CURSOR)
         kc:AddCursorEventListener(Enum.CursorEventType.CursorClick, function(eventData) Click(kc) end)
-
-        local img = kc:GetChild(KEY_IMAGE)
-        if img ~= nil then
-            -- TODO: Register if exists
-        end
     end
 end
 
