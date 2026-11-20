@@ -10,7 +10,6 @@ local KEY_IMAGE_TEXT = "key_image_text"
 local KEY_TEXT = "key_text"
 local EMPTY_POOL = "Empty_Pool"
 local EMPTY_KEY = "Empty_Key"
-local empty_slots = {}
 local selected = nil
 
 function ActivateText(text_ui)
@@ -38,17 +37,17 @@ function OnInit()
     for _, value in ipairs(pool) do
         local kc = value:GetChild(KEY_CURSOR)
         kc:AddCursorEventListener(Enum.CursorEventType.CursorClick, function(eventData) Click(kc) end)
-
-        if kc:GetChild(KEY_IMAGE) == nil then
-            table.insert(empty_slots, value)
-        end
-
     end
 
     pool = script.object:GetChild(KEY_POOL):GetChildren()
     for _, value in ipairs(pool) do
         local kc = value:GetChild(KEY_CURSOR)
         kc:AddCursorEventListener(Enum.CursorEventType.CursorClick, function(eventData) Click(kc) end)
+
+        local img = kc:GetChild(KEY_IMAGE)
+        if img ~= nil then
+            -- TODO: Register if exists
+        end
     end
 end
 
@@ -82,14 +81,16 @@ function Swap(key_cursor, key_cursor_key_image)
 
     if IsKey(key_cursor) then
         ActivateText(key_cursor.parent:GetChild(KEY_TEXT))
-        Keybinds.Bind(Keybinds.GetEnumFromString(key_cursor.parent.name), selected.image:GetChild(KEY_IMAGE_TEXT).text)
+        local temp = selected.image:GetChildren()
+        Keybinds.Bind(tonumber(key_cursor.parent.name), tonumber(temp[#temp].name))
     else
         DeactivateText(key_cursor.parent:GetChild(KEY_TEXT))
     end
 
     if IsKey(selected.original_parent) then
         ActivateText(selected.original_parent.parent:GetChild(KEY_TEXT))
-        Keybinds.Bind(Keybinds.GetEnumFromString(selected.original_parent.parent.name), key_cursor_key_image:GetChild(KEY_IMAGE_TEXT).text)
+        local temp = key_cursor_key_image:GetChildren()
+        Keybinds.Bind(tonumber(selected.original_parent.parent.name), tonumber(temp[#temp].name))
     else
         DeactivateText(selected.original_parent.parent:GetChild(KEY_TEXT))
     end
@@ -110,12 +111,13 @@ function Move(key_cursor)
 
     if IsKey(selected.original_parent) then
         DeactivateText(selected.original_parent.parent:GetChild(KEY_TEXT))
-        Keybinds.Unbind(Keybinds.GetEnumFromString(selected.original_parent.parent.name))
+        Keybinds.Unbind(tonumber(selected.original_parent.parent.name))
     end
 
     if IsKey(key_cursor) then
         ActivateText(key_cursor.parent:GetChild(KEY_TEXT))
-        Keybinds.Bind(Keybinds.GetEnumFromString(key_cursor.parent.name), selected.image:GetChild(KEY_IMAGE_TEXT).text)
+        local temp = selected.image:GetChildren()
+        Keybinds.Bind(tonumber(key_cursor.parent.name), tonumber(temp[#temp].name))
     end
 
     local x,y = key_cursor:GetAnchoredPosition()
