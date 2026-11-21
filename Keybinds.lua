@@ -6,6 +6,7 @@ Keybinds.binds_ints = {
     -- KEY_INT = ACTION_INT
     [1] = 1,
     [2] = 2,
+    [3] = 3,
 }
 
 Keybinds.keys_ints = {
@@ -38,10 +39,10 @@ Keybinds.actions = {
     end,
 }
 
-Keybinds.bindable = {0,1,2}
+Keybinds.bindable = {1,2,3}
 
 function Keybinds.IsBound(action_int)
-    for _,value in pair(Keybinds.binds_ints) do
+    for _,value in pairs(Keybinds.binds_ints) do
         if value == action_int then
             return true
         end
@@ -155,6 +156,5 @@ local function unpackBinds32(packedList)
     end
     return result
 end
-
 
 return Keybinds

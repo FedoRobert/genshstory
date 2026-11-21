@@ -32,7 +32,7 @@ function OpenCloseWindow()
 end
 
 function CreateKeyImage(parent, action_int)
-    local img = game.InstantiateClientUIControl(FIXME:, parent)
+    local img = game.InstantiateClientUIControl(1073744940, parent)
     img:SetAnchoredPosition(parent.anchoredPositionX, parent.anchoredPositionY)
     local img_children = img:GetChildren()
     local text = img_children[#img_children]
@@ -41,15 +41,20 @@ function CreateKeyImage(parent, action_int)
 end
 
 function OnInit()
+    Globals.keybinds_window_script = script
+end
+
+function OnStart()
     -- TODO: IN THE FUTURE - INIT ON SIGNAL FROM SERVER (WHEN GETTING SAVE FILE) - THEN CAN DECIDE IF INITIATE DEFAULT OR BY SAVE FILE.
     for key, value in pairs(Keybinds.binds_ints) do
         Globals.global_ui:AddKeyEventListener(Keybinds.keys_ints[key], function() return Keybinds.Trigger(key) end)
         local temp = script.object:GetChild(KEY_POOL):GetChild(tostring(key)):GetChild(KEY_CURSOR)
+        ActivateText(temp.parent:GetChild(KEY_TEXT))
         CreateKeyImage(temp, value)
     end
 
     local bindable = {}
-    for value in Keybinds.bindable do
+    for _, value in ipairs(Keybinds.bindable) do
         if not Keybinds.IsBound(value) then
             table.insert(bindable, value)
         end
@@ -101,16 +106,12 @@ function Swap(key_cursor, key_cursor_key_image)
         ActivateText(key_cursor.parent:GetChild(KEY_TEXT))
         local temp = selected.image:GetChildren()
         Keybinds.Bind(tonumber(key_cursor.parent.name), tonumber(temp[#temp].name))
-    else
-        DeactivateText(key_cursor.parent:GetChild(KEY_TEXT))
     end
 
     if IsKey(selected.original_parent) then
         ActivateText(selected.original_parent.parent:GetChild(KEY_TEXT))
         local temp = key_cursor_key_image:GetChildren()
         Keybinds.Bind(tonumber(selected.original_parent.parent.name), tonumber(temp[#temp].name))
-    else
-        DeactivateText(selected.original_parent.parent:GetChild(KEY_TEXT))
     end
 
     local x,y = key_cursor:GetAnchoredPosition()
